@@ -21,11 +21,16 @@ MODEL = ROOT / "build" / "model"
 RDS_CA_URL = "https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem"
 
 PLATFORM = [
-    "--platform", "manylinux2014_aarch64",
-    "--platform", "manylinux_2_17_aarch64",
-    "--platform", "manylinux_2_28_aarch64",
-    "--implementation", "cp",
-    "--python-version", "3.13",
+    "--platform",
+    "manylinux2014_aarch64",
+    "--platform",
+    "manylinux_2_17_aarch64",
+    "--platform",
+    "manylinux_2_28_aarch64",
+    "--implementation",
+    "cp",
+    "--python-version",
+    "3.13",
     "--only-binary=:all:",
 ]
 

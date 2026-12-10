@@ -56,8 +56,9 @@ def load_grayscale(data: bytes) -> np.ndarray:
         raise ReaderError(f"not a readable image: {exc}") from None
     if img.mode in ("I;16", "I;16B", "I;16L", "I"):
         arr = np.asarray(img, dtype=np.float32)
-        top = 65535.0 if arr.max() > 255 else 255.0
-        return np.clip(arr / top, 0, 1)
+        top = 65535.0 if float(np.max(arr)) > 255 else 255.0
+        clipped: np.ndarray = np.clip(arr / top, 0, 1)
+        return clipped
     return np.asarray(img.convert("L"), dtype=np.float32) / 255.0
 
 
@@ -92,7 +93,7 @@ def preprocess(data: bytes | np.ndarray) -> np.ndarray:
     """Return a (1, 224, 224) float32 array in TorchXRayVision's [-1024, 1024] range."""
     gray = load_grayscale(data) if isinstance(data, bytes) else data
     square = _center_crop(gray)
-    resized = Image.fromarray(square.astype(np.float32), mode="F").resize((SIZE, SIZE), Image.BILINEAR)
+    resized = Image.fromarray(square.astype(np.float32), mode="F").resize((SIZE, SIZE), Image.Resampling.BILINEAR)
     arr = np.asarray(resized, dtype=np.float32)
     return (arr * 2048.0 - 1024.0)[None, :, :].astype(np.float32)
 
@@ -152,9 +153,7 @@ class Reader:
         self.model_version: str = meta["model_version"]
         self.pathologies: list[str] = meta["pathologies"]
         self._usable = [
-            i
-            for i, name in enumerate(self.pathologies)
-            if name in SCREENING_FINDINGS and not np.isnan(self._op[i])
+            i for i, name in enumerate(self.pathologies) if name in SCREENING_FINDINGS and not np.isnan(self._op[i])
         ]
 
     def predict_array(self, x: np.ndarray) -> dict[str, Any]:
@@ -168,14 +167,16 @@ class Reader:
         cam = np.tensordot(self._weight[class_index], features, axes=(0, 0))  # (7, 7)
         cam = np.maximum(cam, 0)
         cam = cam / cam.max() if cam.max() > 0 else cam
-        cam_img = Image.fromarray((cam * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.BILINEAR)
+        cam_img = Image.fromarray((cam * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.Resampling.BILINEAR)
         heat = np.asarray(cam_img, dtype=np.float32) / 255.0
         base = np.clip((x[0] + 1024.0) / 2048.0, 0, 1)
         rgb = np.stack([base, base, base], axis=-1)
         alpha = 0.55 * heat[..., None]
         red = np.array([1.0, 0.15, 0.0])
         blended = (1 - alpha) * rgb + alpha * red
-        out = Image.fromarray((blended * 255).astype(np.uint8), mode="RGB").resize((448, 448), Image.BILINEAR)
+        out = Image.fromarray((blended * 255).astype(np.uint8), mode="RGB").resize(
+            (448, 448), Image.Resampling.BILINEAR
+        )
         buf = BytesIO()
         out.save(buf, "PNG", optimize=True)
         return buf.getvalue()

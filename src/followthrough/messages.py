@@ -61,7 +61,9 @@ _FORBIDDEN_WORDS = (
     "nikshay",
     "ni-kshay",
 )
-_FORBIDDEN_RE = re.compile(r"(?<![a-z0-9])(" + "|".join(re.escape(w) for w in _FORBIDDEN_WORDS) + r")(?![a-z0-9])", re.I)
+_FORBIDDEN_RE = re.compile(
+    r"(?<![a-z0-9])(" + "|".join(re.escape(w) for w in _FORBIDDEN_WORDS) + r")(?![a-z0-9])", re.I
+)
 
 # Devanagari terms are matched as substrings (word boundaries are unreliable there).
 _FORBIDDEN_DEVANAGARI = (

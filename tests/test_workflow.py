@@ -3,12 +3,12 @@ from datetime import datetime, timedelta
 import pytest
 
 from followthrough.workflow import (
+    DEFAULT_DEADLINE_HOURS,
     OWNER_ROLE,
     REOPENABLE_FROM,
     TRANSITIONS,
     Action,
     CaseState,
-    DEFAULT_DEADLINE_HOURS,
     DeadlinePolicy,
     InvalidTransition,
     Outcome,
@@ -41,7 +41,9 @@ def test_invalid_action_raises():
 
 
 def test_reopen_returns_to_where_case_was_lost():
-    assert next_state(CaseState.LOST, Action.REOPEN, lost_from=CaseState.SAMPLE_COLLECTED).to is CaseState.SAMPLE_COLLECTED
+    assert (
+        next_state(CaseState.LOST, Action.REOPEN, lost_from=CaseState.SAMPLE_COLLECTED).to is CaseState.SAMPLE_COLLECTED
+    )
 
 
 @pytest.mark.parametrize("lost_from", [None, CaseState.CLOSED, CaseState.LOST])

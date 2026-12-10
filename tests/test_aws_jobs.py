@@ -33,12 +33,23 @@ def _study(session):
     return svc.begin_upload(session, study_id=study.id, extension="png", token="tok")
 
 
-SUMMARY = {"source": XRV_SOURCE, "model_version": "v", "quality_ok": True, "score": 0.8, "top_finding": "Consolidation", "findings": {"Consolidation": 0.8}}
+SUMMARY = {
+    "source": XRV_SOURCE,
+    "model_version": "v",
+    "quality_ok": True,
+    "score": 0.8,
+    "top_finding": "Consolidation",
+    "findings": {"Consolidation": 0.8},
+}
 
 
 def test_ai_result_job_opens_case(session):
     study = _study(session)
-    out = _run_job(session, "ai_result", {"study_id": study.id, "image_key": study.image_uri, "summary": SUMMARY, "heatmap_key": None})
+    out = _run_job(
+        session,
+        "ai_result",
+        {"study_id": study.id, "image_key": study.image_uri, "summary": SUMMARY, "heatmap_key": None},
+    )
     case = svc.get(session, svc.Case, out["case_id"])
     assert case.state == "flagged" and study.status == "read"
 

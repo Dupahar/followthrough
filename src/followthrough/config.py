@@ -52,7 +52,8 @@ def load_settings() -> Settings:
         db_user=env("FOLLOWTHROUGH_DB_USER", "ft_app"),
         region=env("AWS_REGION", env("AWS_DEFAULT_REGION", "ap-south-1")),
         storage=env("FOLLOWTHROUGH_STORAGE", "local:./.local-files"),
-        model_dir=env("FOLLOWTHROUGH_MODEL_DIR") or (str(Path("build/model")) if Path("build/model/trunk.onnx").exists() else None),
+        model_dir=env("FOLLOWTHROUGH_MODEL_DIR")
+        or (str(Path("build/model")) if Path("build/model/trunk.onnx").exists() else None),
         frontend_dir=env("FOLLOWTHROUGH_FRONTEND_DIR") or _default_frontend(),
     )
 

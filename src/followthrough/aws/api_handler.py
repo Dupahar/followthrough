@@ -9,31 +9,33 @@ Gateway requests never carry that key at the top level.
 from __future__ import annotations
 
 import logging
-from typing import Any
+from functools import lru_cache
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from followthrough import demo
+from followthrough import demo, migrate
 from followthrough import services as svc
-from followthrough.models import Base, Site, Study
+from followthrough.models import Site, Study
+from followthrough.pipeline import parse_upload_key
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
 
 log = logging.getLogger()
 log.setLevel(logging.INFO)
 
-_app = None
-_http = None
 
+@lru_cache(maxsize=1)
+def _get_app() -> tuple[FastAPI, Any]:
+    """Build the app once per Lambda instance (reused across invocations)."""
+    from mangum import Mangum
 
-def _get_app():
-    global _app, _http
-    if _app is None:
-        from mangum import Mangum
+    from followthrough.api import create_app
 
-        from followthrough.api import create_app
-
-        _app = create_app()
-        _http = Mangum(_app, lifespan="off")
-    return _app, _http
+    app = create_app()
+    return app, Mangum(app, lifespan="off")
 
 
 def handler(event: dict[str, Any], context: Any) -> Any:
@@ -43,15 +45,14 @@ def handler(event: dict[str, Any], context: Any) -> Any:
         return http(event, context)
     log.info("internal job %s", job)
     if job == "migrate":
-        Base.metadata.create_all(app.state.engine)
-        return {"ok": True}
+        return {"ok": True, "schema": migrate.upgrade(app.state.engine)}
     with app.state.session_factory() as s:
         result = _run_job(s, job, event)
         s.commit()
     return result
 
 
-def _run_job(s, job: str, event: dict[str, Any]) -> dict[str, Any]:
+def _run_job(s: Session, job: str, event: dict[str, Any]) -> dict[str, Any]:
     if job == "escalate":
         return {"changed": svc.escalate_overdue(s)}
 
@@ -66,8 +67,6 @@ def _run_job(s, job: str, event: dict[str, Any]) -> dict[str, Any]:
         return {"case_id": case.id if case else None}
 
     if job == "study_failed":
-        from followthrough.pipeline import parse_upload_key
-
         _, study_id, _ = parse_upload_key(event["image_key"])
         study = svc.get(s, Study, study_id)
         if study.image_uri == event["image_key"]:
@@ -87,13 +86,13 @@ def _run_job(s, job: str, event: dict[str, Any]) -> dict[str, Any]:
     raise ValueError(f"unknown internal job {job!r}")
 
 
-def _bootstrap(s, event: dict[str, Any]) -> dict[str, Any]:
+def _bootstrap(s: Session, event: dict[str, Any]) -> dict[str, Any]:
     """Idempotently create a site, its staff (with logins) and thresholds."""
     site_in = event["site"]
     site = s.scalars(select(Site).where(Site.name == site_in["name"])).first()
     if site is None:
         site = svc.create_site(s, name=site_in["name"], district=site_in.get("district"))
-    created = []
+    created: list[str] = []
     for person in event.get("staff", []):
         if svc.staff_by_login(s, person["login"]) is None:
             supervisor = svc.staff_by_login(s, person["supervisor_login"]) if person.get("supervisor_login") else None

@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 
 import aws_cdk as cdk
-
 from stack import FollowthroughStack
 
 ROOT = Path(__file__).resolve().parents[1]

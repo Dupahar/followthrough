@@ -1,0 +1,18 @@
+version: 2
+updates:
+  # Exact versions bundled into the Lambdas. Each update PR runs CI.
+  - package-ecosystem: pip
+    directory: /requirements
+    schedule:
+      interval: weekly
+    groups:
+      lambda-dependencies:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /infra
+    schedule:
+      interval: monthly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

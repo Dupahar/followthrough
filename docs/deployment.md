@@ -15,7 +15,7 @@
 
 ```powershell
 python -m venv infra\.venv
-infra\.venv\Scripts\python.exe -m pip install "aws-cdk-lib==2.278.0" "constructs>=10,<11"
+infra\.venv\Scripts\python.exe -m pip install -r infra\requirements.txt
 .\.venv\Scripts\python.exe tools\deploy.py --demo
 ```
 

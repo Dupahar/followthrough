@@ -1,23 +1,47 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from datetime import datetime
 
 import pytest
+from sqlalchemy import Engine, create_engine
 
 from followthrough import services as svc
 from followthrough.db import make_engine, make_session_factory
+from followthrough.migrate import upgrade
 
 T0 = datetime(2027, 1, 4, 9, 0)
 SOURCE = "test-reader"
 
+# Set to a PostgreSQL URL (postgresql+pg8000://...) to run the suite against
+# PostgreSQL, as CI does. The database is wiped before every test.
+TEST_DB = os.environ.get("FOLLOWTHROUGH_TEST_DB")
+
+
+def fresh_engine() -> Engine:
+    """An empty database at the latest schema (built by the migrations)."""
+    if not TEST_DB:
+        return make_engine("sqlite://")
+    engine = create_engine(TEST_DB)
+    with engine.begin() as conn:
+        conn.exec_driver_sql("DROP SCHEMA public CASCADE")
+        conn.exec_driver_sql("CREATE SCHEMA public")
+    upgrade(engine)
+    return engine
+
 
 @pytest.fixture
-def session():
-    engine = make_engine("sqlite://")
+def engine():
+    eng = fresh_engine()
+    yield eng
+    eng.dispose()
+
+
+@pytest.fixture
+def session(engine):
     with make_session_factory(engine)() as s:
         yield s
-    engine.dispose()
 
 
 @dataclass

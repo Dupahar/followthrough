@@ -8,7 +8,7 @@ Event row so the full history of a case can be reconstructed.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, TypeVar
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -69,7 +69,10 @@ class PermissionDenied(ServiceError):
     pass
 
 
-def get(s: Session, model: type, obj_id: int) -> Any:
+T = TypeVar("T")
+
+
+def get(s: Session, model: type[T], obj_id: int) -> T:
     obj = s.get(model, obj_id)
     if obj is None:
         raise NotFound(f"{model.__name__} {obj_id} not found")
@@ -228,9 +231,7 @@ def register_person(
         raise ValidationError("age_years must be between 0 and 130")
     if preferred_language not in LANGUAGES:
         raise ValidationError(f"preferred_language must be one of {sorted(LANGUAGES)}")
-    existing = s.scalars(
-        select(Person).where(Person.site_id == site_id, Person.external_ref == external_ref)
-    ).first()
+    existing = s.scalars(select(Person).where(Person.site_id == site_id, Person.external_ref == external_ref)).first()
     if existing is not None:
         raise Conflict(f"person {external_ref!r} is already registered at this site")
     person = Person(
@@ -393,9 +394,7 @@ def record_reader_output(
     study = get(s, Study, study_id)
     if study.image_uri != image_key:
         raise Conflict(f"image {image_key!r} is not the current upload for study {study_id}")
-    details = {
-        k: summary.get(k) for k in ("top_finding", "findings", "quality_reasons") if summary.get(k) is not None
-    }
+    details = {k: summary.get(k) for k in ("top_finding", "findings", "quality_reasons") if summary.get(k) is not None}
     try:
         # ingest_ai_result validates everything before it writes, so a
         # ServiceError here leaves nothing half-written.
@@ -654,11 +653,14 @@ def funnel(s: Session, *, site_id: int, now: datetime | None = None) -> dict[str
     site_cases = select(Case.id).where(Case.site_id == site_id)
 
     def reached(state: CaseState) -> int:
-        return s.scalar(
-            select(func.count(func.distinct(Event.case_id))).where(
-                Event.case_id.in_(site_cases), Event.to_state == state.value
+        return (
+            s.scalar(
+                select(func.count(func.distinct(Event.case_id))).where(
+                    Event.case_id.in_(site_cases), Event.to_state == state.value
+                )
             )
-        ) or 0
+            or 0
+        )
 
     by_state = dict(
         s.execute(select(Case.state, func.count()).where(Case.site_id == site_id).group_by(Case.state)).all()
@@ -670,9 +672,9 @@ def funnel(s: Session, *, site_id: int, now: datetime | None = None) -> dict[str
             .group_by(Case.outcome)
         ).all()
     )
-    overdue = s.scalar(
-        select(func.count()).where(Case.site_id == site_id, Case.due_at.is_not(None), Case.due_at < now)
-    ) or 0
+    overdue = (
+        s.scalar(select(func.count()).where(Case.site_id == site_id, Case.due_at.is_not(None), Case.due_at < now)) or 0
+    )
     return {
         "screened": sum(by_state.values()),
         "reached": {
@@ -723,5 +725,7 @@ def queue_message(
     s.add(message)
     s.flush()
     # The body is not copied into the audit log, to keep personal text in one place.
-    _log(s, kind="message_queued", case=case, actor_id=actor_id, now=now, message_id=message.id, template_id=template_id)
+    _log(
+        s, kind="message_queued", case=case, actor_id=actor_id, now=now, message_id=message.id, template_id=template_id
+    )
     return message

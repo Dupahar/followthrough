@@ -23,7 +23,9 @@ log = logging.getLogger()
 log.setLevel(logging.INFO)
 
 REGION = os.environ.get("AWS_REGION", "ap-south-1")
-_reader = Reader(os.environ.get("FOLLOWTHROUGH_MODEL_DIR", os.path.join(os.path.dirname(__file__), "..", "..", "model")))
+_reader = Reader(
+    os.environ.get("FOLLOWTHROUGH_MODEL_DIR", os.path.join(os.path.dirname(__file__), "..", "..", "model"))
+)
 _storage = S3Storage(os.environ["FOLLOWTHROUGH_BUCKET"], REGION)
 _lambda = boto3.client("lambda", region_name=REGION)
 _API_FUNCTION = os.environ["FOLLOWTHROUGH_API_FUNCTION"]
@@ -31,7 +33,7 @@ _API_FUNCTION = os.environ["FOLLOWTHROUGH_API_FUNCTION"]
 
 def _send(payload: dict[str, Any]) -> dict[str, Any]:
     response = _lambda.invoke(FunctionName=_API_FUNCTION, Payload=json.dumps(payload).encode())
-    body = json.loads(response["Payload"].read() or b"null")
+    body: dict[str, Any] = json.loads(response["Payload"].read() or b"null")
     if response.get("FunctionError"):
         raise RuntimeError(f"API function failed: {body}")
     return body

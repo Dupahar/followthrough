@@ -88,7 +88,7 @@ def outputs() -> dict[str, str]:
 def setup_database(out: dict[str, str]) -> None:
     data = boto3.client("rds-data", region_name=REGION)
     for sql in DB_SETUP_SQL:
-        for attempt in range(20):
+        for _attempt in range(20):
             try:
                 data.execute_statement(
                     resourceArn=out["ClusterArn"], secretArn=out["DbSecretArn"], database=DB_NAME, sql=sql
@@ -97,7 +97,11 @@ def setup_database(out: dict[str, str]) -> None:
             except ClientError as exc:
                 code = exc.response["Error"]["Code"]
                 message = str(exc)
-                if code == "DatabaseResumingException" or "resuming" in message.lower() or code == "ServiceUnavailableError":
+                if (
+                    code == "DatabaseResumingException"
+                    or "resuming" in message.lower()
+                    or code == "ServiceUnavailableError"
+                ):
                     print("  database is resuming; waiting...")
                     time.sleep(10)
                     continue
@@ -143,7 +147,7 @@ def load_demo(out: dict[str, str]) -> None:
     result = invoke(out, {"followthrough_internal": "seed_demo", "logins": DEMO_LOGINS})
     print("demo data:", result)
     lines = []
-    for key, login in DEMO_LOGINS.items():
+    for login in DEMO_LOGINS.values():
         password = ensure_user(out["UserPoolId"], login)
         if password:
             lines.append(f"{login}\t{password}")

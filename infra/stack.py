@@ -64,9 +64,7 @@ class FollowthroughStack(Stack):
         cluster = rds.DatabaseCluster(
             self,
             "Database",
-            engine=rds.DatabaseClusterEngine.aurora_postgres(
-                version=rds.AuroraPostgresEngineVersion.of("16.10", "16")
-            ),
+            engine=rds.DatabaseClusterEngine.aurora_postgres(version=rds.AuroraPostgresEngineVersion.of("16.10", "16")),
             writer=rds.ClusterInstance.serverless_v2("writer"),
             serverless_v2_min_capacity=0,
             serverless_v2_max_capacity=4,
@@ -250,7 +248,11 @@ class FollowthroughStack(Stack):
             sign_in_case_sensitive=False,
             feature_plan=cognito.FeaturePlan.LITE,
             password_policy=cognito.PasswordPolicy(
-                min_length=12, require_digits=True, require_lowercase=True, require_uppercase=True, require_symbols=False
+                min_length=12,
+                require_digits=True,
+                require_lowercase=True,
+                require_uppercase=True,
+                require_symbols=False,
             ),
             account_recovery=cognito.AccountRecovery.NONE,
             removal_policy=RemovalPolicy.DESTROY,

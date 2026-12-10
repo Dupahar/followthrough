@@ -10,14 +10,12 @@ Who is acting always comes from authentication, never from the request body:
 Every query is limited to the signed-in staff member's own site.
 """
 
-from __future__ import annotations
-
 import logging
 import secrets
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
@@ -28,8 +26,9 @@ from sqlalchemy.orm import Session
 
 from followthrough import messages
 from followthrough import services as svc
-from followthrough.config import Settings, settings as default_settings
-from followthrough.db import make_engine, make_iam_engine, make_session_factory
+from followthrough.config import Settings
+from followthrough.config import settings as default_settings
+from followthrough.db import DEFAULT_DATABASE_URL, make_engine, make_iam_engine, make_session_factory
 from followthrough.models import (
     AIResult,
     Case,
@@ -247,14 +246,12 @@ def study_out(study: Study, case_id: int | None) -> dict[str, Any]:
 
 
 def build_engine(cfg: Settings) -> Engine:
-    if cfg.uses_iam_db:
+    if cfg.db_host is not None:
         return make_iam_engine(host=cfg.db_host, database=cfg.db_name, user=cfg.db_user, region=cfg.region)
-    return make_engine(cfg.database_url)
+    return make_engine(cfg.database_url or DEFAULT_DATABASE_URL)
 
 
-def create_app(
-    cfg: Settings | None = None, *, engine: Engine | None = None, reader: Any = None
-) -> FastAPI:
+def create_app(cfg: Settings | None = None, *, engine: Engine | None = None, reader: Any = None) -> FastAPI:
     cfg = cfg or default_settings()
     engine = engine or build_engine(cfg)
     session_factory = make_session_factory(engine)
@@ -265,7 +262,9 @@ def create_app(
         yield
         engine.dispose()
 
-    app = FastAPI(title="Followthrough", version="0.2.0", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
+    app = FastAPI(
+        title="Followthrough", version="0.2.0", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json"
+    )
     app.state.session_factory = session_factory
     app.state.engine = engine
     app.state.storage = storage
@@ -283,7 +282,7 @@ def create_app(
         finally:
             session.close()
 
-    def current_staff(request: Request, s: Session = Depends(get_session)) -> Staff:
+    def current_staff(request: Request, s: Annotated[Session, Depends(get_session)]) -> Staff:
         if cfg.auth_mode == "dev":
             raw = request.headers.get("x-staff-id", "")
             if not raw.isdigit():
@@ -312,32 +311,32 @@ def create_app(
         app.add_exception_handler(exc_type, handler)
 
     api = APIRouter(prefix="/api")
-    Me = Depends(current_staff)
-    Db = Depends(get_session)
+    Me = Annotated[Staff, Depends(current_staff)]
+    Db = Annotated[Session, Depends(get_session)]
 
     @api.get("/health")
     def health() -> dict:
         return {"ok": True}
 
     @api.get("/me")
-    def me(staff: Staff = Me, s: Session = Db) -> dict:
+    def me(staff: Me, s: Db) -> dict:
         site = s.get(Site, staff.site_id)
         return {**staff_out(staff), "site_name": site.name if site else None}
 
     # ---- staff and thresholds (site set-up) ----
 
     @api.get("/staff")
-    def list_staff(staff: Staff = Me, s: Session = Db) -> list[dict]:
+    def list_staff(staff: Me, s: Db) -> list[dict]:
         rows = s.scalars(select(Staff).where(Staff.site_id == staff.site_id).order_by(Staff.id)).all()
         return [staff_out(r) for r in rows]
 
     @api.post("/staff", status_code=201)
-    def add_staff(body: StaffIn, staff: Staff = Me, s: Session = Db) -> dict:
+    def add_staff(body: StaffIn, staff: Me, s: Db) -> dict:
         require_role(staff, Role.PROGRAMME_OFFICER, Role.SUPERVISOR)
         return staff_out(svc.create_staff(s, site_id=staff.site_id, **body.model_dump()))
 
     @api.get("/thresholds")
-    def list_thresholds(staff: Staff = Me, s: Session = Db) -> list[dict]:
+    def list_thresholds(staff: Me, s: Db) -> list[dict]:
         rows = s.scalars(
             select(ThresholdVersion)
             .where(ThresholdVersion.site_id == staff.site_id)
@@ -363,14 +362,14 @@ def create_app(
         return out
 
     @api.post("/thresholds", status_code=201)
-    def set_threshold(body: ThresholdIn, staff: Staff = Me, s: Session = Db) -> dict:
+    def set_threshold(body: ThresholdIn, staff: Me, s: Db) -> dict:
         version = svc.set_threshold(s, site_id=staff.site_id, set_by_id=staff.id, **body.model_dump())
         return {"id": version.id, "source": version.source, "base": version.base}
 
     # ---- people, studies, uploads ----
 
     @api.get("/persons")
-    def search_persons(q: str = "", staff: Staff = Me, s: Session = Db) -> list[dict]:
+    def search_persons(staff: Me, s: Db, q: str = "") -> list[dict]:
         query = select(Person).where(Person.site_id == staff.site_id)
         if q.strip():
             like = f"%{q.strip()}%"
@@ -382,7 +381,7 @@ def create_app(
         ]
 
     @api.post("/persons", status_code=201)
-    def register_person(body: PersonIn, staff: Staff = Me, s: Session = Db) -> dict:
+    def register_person(body: PersonIn, staff: Me, s: Db) -> dict:
         require_role(staff, Role.RADIOGRAPHER, Role.DOCTOR, Role.HEALTH_WORKER, Role.SUPERVISOR)
         person = svc.register_person(s, site_id=staff.site_id, **body.model_dump())
         return {"id": person.id, "external_ref": person.external_ref, "display_name": person.display_name}
@@ -394,7 +393,7 @@ def create_app(
         return study
 
     @api.post("/studies", status_code=201)
-    def register_study(body: StudyIn, staff: Staff = Me, s: Session = Db) -> dict:
+    def register_study(body: StudyIn, staff: Me, s: Db) -> dict:
         require_role(staff, Role.RADIOGRAPHER, Role.DOCTOR)
         person = svc.get(s, Person, body.person_id)
         if person.site_id != staff.site_id:
@@ -402,13 +401,13 @@ def create_app(
         return study_out(svc.register_study(s, person_id=person.id, view=body.view), None)
 
     @api.get("/studies/{study_id}")
-    def get_study(study_id: int, staff: Staff = Me, s: Session = Db) -> dict:
+    def get_study(study_id: int, staff: Me, s: Db) -> dict:
         study = _study_for(s, staff, study_id)
         case_id = s.scalar(select(Case.id).where(Case.study_id == study.id))
         return study_out(study, case_id)
 
     @api.post("/studies/{study_id}/upload")
-    def start_upload(study_id: int, body: UploadIn, staff: Staff = Me, s: Session = Db) -> dict:
+    def start_upload(study_id: int, body: UploadIn, staff: Me, s: Db) -> dict:
         require_role(staff, Role.RADIOGRAPHER, Role.DOCTOR)
         if body.content_type not in ALLOWED_TYPES:
             raise svc.ValidationError("upload a PNG or JPEG image")
@@ -416,10 +415,16 @@ def create_app(
         study = svc.begin_upload(
             s, study_id=study_id, extension=_EXTENSIONS[body.content_type], token=secrets.token_urlsafe(12)
         )
-        return {"key": study.image_uri, "max_bytes": MAX_UPLOAD_BYTES, **storage.upload_form(study.image_uri, body.content_type)}
+        if study.image_uri is None:  # pragma: no cover - begin_upload always sets it
+            raise svc.ValidationError("upload could not be started")
+        return {
+            "key": study.image_uri,
+            "max_bytes": MAX_UPLOAD_BYTES,
+            **storage.upload_form(study.image_uri, body.content_type),
+        }
 
     @api.post("/studies/{study_id}/ai-results", status_code=201)
-    def ingest(study_id: int, body: AIResultIn, staff: Staff = Me, s: Session = Db) -> dict:
+    def ingest(study_id: int, body: AIResultIn, staff: Me, s: Db) -> dict:
         """For partner AI readers that return a score instead of using the built-in reader."""
         require_role(staff, Role.PROGRAMME_OFFICER)
         _study_for(s, staff, study_id)
@@ -428,65 +433,68 @@ def create_app(
     # ---- cases ----
 
     @api.get("/cases")
-    def list_cases(state: str | None = None, staff: Staff = Me, s: Session = Db) -> list[dict]:
+    def list_cases(staff: Me, s: Db, state: str | None = None) -> list[dict]:
         query = select(Case).where(Case.site_id == staff.site_id)
         if state:
             query = query.where(Case.state == state)
         return [case_summary(c) for c in s.scalars(query.order_by(Case.id.desc()).limit(500)).all()]
 
     @api.get("/tasks")
-    def tasks(staff: Staff = Me, s: Session = Db) -> list[dict]:
+    def tasks(staff: Me, s: Db) -> list[dict]:
         return [case_summary(c) for c in svc.tasks_for(s, staff_id=staff.id)]
 
     @api.get("/cases/{case_id}")
-    def get_case(case_id: int, staff: Staff = Me, s: Session = Db) -> dict:
+    def get_case(case_id: int, staff: Me, s: Db) -> dict:
         case = svc.case_for(s, staff, case_id)
         detail = case_detail(s, case, storage)
         detail["actions_for_me"] = [
             a.value
             for a in allowed_actions(CaseState(case.state))
-            if a not in CLINICIAN_ACTIONS
-            and (case.owner_role == staff.role or Role(staff.role) in svc.OVERSIGHT_ROLES)
+            if a not in CLINICIAN_ACTIONS and (case.owner_role == staff.role or Role(staff.role) in svc.OVERSIGHT_ROLES)
         ]
         detail["can_read"] = case.state == CaseState.FLAGGED.value and staff.role == Role.DOCTOR.value
         return detail
 
     @api.post("/cases/{case_id}/read")
-    def record_read(case_id: int, body: ReadIn, staff: Staff = Me, s: Session = Db) -> dict:
+    def record_read(case_id: int, body: ReadIn, staff: Me, s: Db) -> dict:
         svc.case_for(s, staff, case_id)
         return case_summary(svc.record_read(s, case_id=case_id, reader_id=staff.id, **body.model_dump()))
 
     @api.post("/cases/{case_id}/assign")
-    def assign(case_id: int, body: AssignIn, staff: Staff = Me, s: Session = Db) -> dict:
+    def assign(case_id: int, body: AssignIn, staff: Me, s: Db) -> dict:
         case = svc.case_for(s, staff, case_id)
-        if body.assignee_id != staff.id and Role(staff.role) not in svc.OVERSIGHT_ROLES and case.owner_role != staff.role:
+        if (
+            body.assignee_id != staff.id
+            and Role(staff.role) not in svc.OVERSIGHT_ROLES
+            and case.owner_role != staff.role
+        ):
             raise svc.PermissionDenied("you can only take cases waiting on your role")
         return case_summary(svc.assign(s, case_id=case_id, assignee_id=body.assignee_id, actor_id=staff.id))
 
     @api.post("/cases/{case_id}/actions")
-    def act(case_id: int, body: ActionIn, staff: Staff = Me, s: Session = Db) -> dict:
+    def act(case_id: int, body: ActionIn, staff: Me, s: Db) -> dict:
         svc.case_for(s, staff, case_id)
         return case_summary(svc.apply_action(s, case_id=case_id, actor_id=staff.id, **body.model_dump()))
 
     @api.get("/message-templates")
-    def templates(staff: Staff = Me) -> list[dict]:
+    def templates(staff: Me) -> list[dict]:
         return [
             {"id": t, "fields": sorted(messages.template_fields(t) - {"name"}), "text": messages.TEMPLATES[t]}
             for t in sorted(messages.TEMPLATES)
         ]
 
     @api.post("/cases/{case_id}/messages", status_code=201)
-    def queue_message(case_id: int, body: MessageIn, staff: Staff = Me, s: Session = Db) -> dict:
+    def queue_message(case_id: int, body: MessageIn, staff: Me, s: Db) -> dict:
         svc.case_for(s, staff, case_id)
         message = svc.queue_message(s, case_id=case_id, actor_id=staff.id, **body.model_dump())
         return {"id": message.id, "channel": message.channel, "body": message.body, "status": message.status}
 
     @api.get("/funnel")
-    def site_funnel(staff: Staff = Me, s: Session = Db) -> dict:
+    def site_funnel(staff: Me, s: Db) -> dict:
         return svc.funnel(s, site_id=staff.site_id)
 
     @api.post("/jobs/escalate")
-    def run_escalation(staff: Staff = Me, s: Session = Db) -> dict:
+    def run_escalation(staff: Me, s: Db) -> dict:
         require_role(staff, Role.PROGRAMME_OFFICER)
         return {"changed": svc.escalate_overdue(s)}
 
@@ -495,16 +503,16 @@ def create_app(
     if cfg.auth_mode == "dev":
 
         @api.get("/dev/staff")
-        def dev_staff(s: Session = Db) -> list[dict]:
+        def dev_staff(s: Db) -> list[dict]:
             return [staff_out(r) for r in s.scalars(select(Staff).order_by(Staff.site_id, Staff.id)).all()]
 
     if isinstance(storage, LocalStorage):
 
         @api.post("/local-upload", status_code=204)
         def local_upload(
-            key: str = Form(...),
-            content_type: str = Form(..., alias="Content-Type"),
-            file: UploadFile = File(...),
+            key: Annotated[str, Form()],
+            content_type: Annotated[str, Form(alias="Content-Type")],
+            file: Annotated[UploadFile, File()],
         ) -> Response:
             from followthrough.pipeline import parse_upload_key
 
@@ -556,7 +564,9 @@ def process_upload(app: FastAPI, image_key: str) -> None:
         else:
             try:
                 study_id, summary, heatmap_key = read_and_store(reader, app.state.storage, image_key)
-                svc.record_reader_output(s, study_id=study_id, image_key=image_key, summary=summary, heatmap_key=heatmap_key)
+                svc.record_reader_output(
+                    s, study_id=study_id, image_key=image_key, summary=summary, heatmap_key=heatmap_key
+                )
             except Exception as exc:  # report any reader failure on the study
                 log.exception("reader failed for %s", image_key)
                 svc.mark_study_failed(s, study_id=study_id, error=f"Reader failed: {exc}")

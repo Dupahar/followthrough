@@ -1,10 +1,13 @@
+alembic==1.20.1
 annotated_doc==0.0.7
 annotated_types==0.8.0
 anyio==4.16.0
 asn1crypto==1.5.1
 fastapi==0.166.0
 idna==3.21
+mako==1.4.3
 mangum==0.22.0
+markupsafe==3.0.4
 opentelemetry_api==1.46.1
 pg8000==1.31.8
 pydantic_core==2.50.5

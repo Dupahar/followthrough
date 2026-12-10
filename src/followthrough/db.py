@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import ssl
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import Engine, create_engine, event
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
-
-from followthrough.models import Base
 
 DEFAULT_DATABASE_URL = "sqlite:///./followthrough.db"
 # Amazon RDS CA bundle, copied into the Lambda package by the build script.
@@ -17,7 +16,7 @@ RDS_CA_BUNDLE = Path(__file__).with_name("rds-global-bundle.pem")
 
 
 def make_engine(url: str = DEFAULT_DATABASE_URL, *, create_tables: bool = True) -> Engine:
-    kwargs: dict = {}
+    kwargs: dict[str, Any] = {}
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
         if url in ("sqlite://", "sqlite:///:memory:"):
@@ -27,13 +26,15 @@ def make_engine(url: str = DEFAULT_DATABASE_URL, *, create_tables: bool = True) 
     if url.startswith("sqlite"):
 
         @event.listens_for(engine, "connect")
-        def _enable_foreign_keys(dbapi_conn, _record) -> None:  # pragma: no cover - trivial
+        def _enable_foreign_keys(dbapi_conn: Any, _record: Any) -> None:  # pragma: no cover - trivial
             cursor = dbapi_conn.cursor()
             cursor.execute("PRAGMA foreign_keys=ON")
             cursor.close()
 
     if create_tables:
-        Base.metadata.create_all(engine)
+        from followthrough.migrate import upgrade
+
+        upgrade(engine)
     return engine
 
 
@@ -59,11 +60,11 @@ def make_iam_engine(*, host: str, database: str, user: str, region: str, port: i
     )
 
     @event.listens_for(engine, "do_connect")
-    def _inject_token(_dialect, _conn_rec, _cargs, cparams) -> None:
+    def _inject_token(_dialect: Any, _conn_rec: Any, _cargs: Any, cparams: dict[str, Any]) -> None:
         cparams["password"] = rds.generate_db_auth_token(DBHostname=host, Port=port, DBUsername=user, Region=region)
 
     return engine
 
 
-def make_session_factory(engine: Engine) -> sessionmaker:
+def make_session_factory(engine: Engine) -> sessionmaker[Session]:
     return sessionmaker(bind=engine, expire_on_commit=False)

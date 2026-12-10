@@ -1,9 +1,9 @@
 from datetime import timedelta
 
 import pytest
+from conftest import SOURCE, T0, new_case
 from sqlalchemy import select
 
-from conftest import SOURCE, T0, new_case
 from followthrough import services as svc
 from followthrough.models import AIResult, Event
 from followthrough.workflow import DEFAULT_DEADLINE_HOURS, CaseState, InvalidTransition
@@ -18,7 +18,9 @@ def test_full_cascade_to_treatment(session, world):
     assert case.state == "flagged" and case.owner_role == "doctor"
     assert case.due_at == T0 + hours(DEFAULT_DEADLINE_HOURS[CaseState.FLAGGED])
 
-    svc.record_read(session, case_id=case.id, reader_id=world.doctor, decision="agree", ai_shown_first=False, now=T0 + hours(1))
+    svc.record_read(
+        session, case_id=case.id, reader_id=world.doctor, decision="agree", ai_shown_first=False, now=T0 + hours(1)
+    )
     assert case.state == "referred" and case.owner_role == "health_worker" and case.assignee_id is None
 
     svc.assign(session, case_id=case.id, assignee_id=world.worker, now=T0 + hours(2))
@@ -56,7 +58,9 @@ def test_threshold_required_before_ingest(session, world):
     person = svc.register_person(session, site_id=world.site_id, external_ref="X", display_name="X")
     study = svc.register_study(session, person_id=person.id, view="PA")
     with pytest.raises(svc.ValidationError):
-        svc.ingest_ai_result(session, study_id=study.id, source="other-reader", model_version="1", score=0.9, quality_ok=True)
+        svc.ingest_ai_result(
+            session, study_id=study.id, source="other-reader", model_version="1", score=0.9, quality_ok=True
+        )
 
 
 def test_new_threshold_version_applies_to_later_results(session, world):
@@ -68,7 +72,9 @@ def test_new_threshold_version_applies_to_later_results(session, world):
 def test_one_ai_result_per_study(session, world):
     case = new_case(session, world)
     with pytest.raises(svc.Conflict):
-        svc.ingest_ai_result(session, study_id=case.study_id, source=SOURCE, model_version="1", score=0.1, quality_ok=True)
+        svc.ingest_ai_result(
+            session, study_id=case.study_id, source=SOURCE, model_version="1", score=0.1, quality_ok=True
+        )
 
 
 def test_duplicate_person_ref_conflicts(session, world):
@@ -88,8 +94,12 @@ def test_only_a_doctor_at_the_site_can_read(session, world):
 def test_disagree_needs_reason(session, world):
     case = new_case(session, world)
     with pytest.raises(svc.ValidationError):
-        svc.record_read(session, case_id=case.id, reader_id=world.doctor, decision="disagree", ai_shown_first=True, reason="  ")
-    svc.record_read(session, case_id=case.id, reader_id=world.doctor, decision="disagree", ai_shown_first=True, reason="artefact")
+        svc.record_read(
+            session, case_id=case.id, reader_id=world.doctor, decision="disagree", ai_shown_first=True, reason="  "
+        )
+    svc.record_read(
+        session, case_id=case.id, reader_id=world.doctor, decision="disagree", ai_shown_first=True, reason="artefact"
+    )
     assert (case.state, case.outcome) == ("closed", "clinician_override")
 
 

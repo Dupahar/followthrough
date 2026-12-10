@@ -3,6 +3,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from conftest import fresh_engine
 from fastapi.testclient import TestClient
 from PIL import Image
 
@@ -16,24 +17,24 @@ SAMPLE = Path(__file__).resolve().parents[1] / ".cache" / "samples" / "nih_00000
 
 
 def make_settings(tmp_path, **overrides) -> Settings:
-    base = dict(
-        auth_mode="dev",
-        database_url="sqlite://",
-        db_host=None,
-        db_name="",
-        db_user="",
-        region="ap-south-1",
-        storage=f"local:{tmp_path / 'files'}",
-        model_dir=None,
-        frontend_dir=None,
-    )
+    base = {
+        "auth_mode": "dev",
+        "database_url": "sqlite://",
+        "db_host": None,
+        "db_name": "",
+        "db_user": "",
+        "region": "ap-south-1",
+        "storage": f"local:{tmp_path / 'files'}",
+        "model_dir": None,
+        "frontend_dir": None,
+    }
     base.update(overrides)
     return Settings(**base)
 
 
 @pytest.fixture
 def app(tmp_path):
-    app = create_app(make_settings(tmp_path))
+    app = create_app(make_settings(tmp_path), engine=fresh_engine())
     yield app
     app.state.engine.dispose()
 
@@ -98,7 +99,12 @@ def test_role_checks(client, ids):
     officer = as_staff(ids["officer_id"])
     r = client.post("/api/staff", headers=officer, json={"name": "New Doc", "role": "doctor", "login": "NewDoc"})
     assert r.status_code == 201 and r.json()["login"] == "newdoc"
-    assert client.post("/api/staff", headers=officer, json={"name": "Dup", "role": "doctor", "login": "newdoc"}).status_code == 409
+    assert (
+        client.post(
+            "/api/staff", headers=officer, json={"name": "Dup", "role": "doctor", "login": "newdoc"}
+        ).status_code
+        == 409
+    )
 
 
 def test_thresholds_listed_with_version_in_force(client, ids):
@@ -153,7 +159,7 @@ def test_upload_rejects_wrong_type(client, ids):
 
 @pytest.mark.skipif(not (MODEL_DIR / "trunk.onnx").exists(), reason="run tools/export_model.py first")
 def test_upload_end_to_end_with_real_reader(tmp_path):
-    app = create_app(make_settings(tmp_path, model_dir=str(MODEL_DIR)))
+    app = create_app(make_settings(tmp_path, model_dir=str(MODEL_DIR)), engine=fresh_engine())
     with TestClient(app) as client:
         ids = seed(app.state.session_factory, people=5)
         data = SAMPLE.read_bytes() if SAMPLE.exists() else _png()
@@ -169,7 +175,7 @@ def test_upload_end_to_end_with_real_reader(tmp_path):
 
 @pytest.mark.skipif(not (MODEL_DIR / "trunk.onnx").exists(), reason="run tools/export_model.py first")
 def test_unreadable_image_fails_quality(tmp_path):
-    app = create_app(make_settings(tmp_path, model_dir=str(MODEL_DIR)))
+    app = create_app(make_settings(tmp_path, model_dir=str(MODEL_DIR)), engine=fresh_engine())
     with TestClient(app) as client:
         ids = seed(app.state.session_factory, people=5)
         study = _upload(client, ids, _png(size=(100, 100)))
@@ -180,9 +186,7 @@ def test_unreadable_image_fails_quality(tmp_path):
 
 @pytest.mark.filterwarnings("ignore:There is no current event loop:DeprecationWarning")  # inside Mangum
 def test_jwt_mode_uses_authorizer_claims(tmp_path):
-    from mangum import Mangum
-
-    app = create_app(make_settings(tmp_path, auth_mode="jwt"))
+    app = create_app(make_settings(tmp_path, auth_mode="jwt"), engine=fresh_engine())
     try:
         _check_jwt(app)
     finally:
@@ -203,7 +207,13 @@ def _check_jwt(app):
             "rawQueryString": "",
             "headers": {"host": "example.test", **(headers or {})},
             "requestContext": {
-                "http": {"method": "GET", "path": path, "sourceIp": "1.1.1.1", "protocol": "HTTP/1.1", "userAgent": "t"},
+                "http": {
+                    "method": "GET",
+                    "path": path,
+                    "sourceIp": "1.1.1.1",
+                    "protocol": "HTTP/1.1",
+                    "userAgent": "t",
+                },
                 "authorizer": {"jwt": {"claims": claims or {}, "scopes": None}},
                 "stage": "$default",
                 "requestId": "r",

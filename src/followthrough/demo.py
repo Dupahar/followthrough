@@ -7,13 +7,13 @@ from __future__ import annotations
 
 import random
 import sys
-from datetime import timedelta
+from datetime import datetime, timedelta
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from followthrough import services as svc
 from followthrough.db import DEFAULT_DATABASE_URL, make_engine, make_session_factory
-from followthrough.models import utcnow
+from followthrough.models import Case, Staff, utcnow
 
 SITE_NAME = "Demo Diagnostic Centre"
 SOURCE = "demo-reader"
@@ -30,7 +30,9 @@ DEMO_STAFF = (
 )
 
 
-def seed_session(s: Session, *, logins: dict[str, str] | None = None, people: int = 40, rng_seed: int = 7) -> dict[str, int]:
+def seed_session(
+    s: Session, *, logins: dict[str, str] | None = None, people: int = 40, rng_seed: int = 7
+) -> dict[str, int]:
     """Create the demo site in an open session (the caller commits).
 
     ``logins`` maps a demo staff key (officer, supervisor, doctor, worker,
@@ -40,7 +42,7 @@ def seed_session(s: Session, *, logins: dict[str, str] | None = None, people: in
     rng = random.Random(rng_seed)
     start = utcnow() - timedelta(days=6)
     site = svc.create_site(s, name=SITE_NAME, district="Demo District")
-    staff = {}
+    staff: dict[str, Staff] = {}
     for key, name, role in DEMO_STAFF:
         supervisor_id = staff["supervisor"].id if key == "worker" else None
         staff[key] = svc.create_staff(
@@ -72,7 +74,7 @@ def seed_session(s: Session, *, logins: dict[str, str] | None = None, people: in
 
     counter = iter(range(1, 100_000))
 
-    def screen(when, high_share: float):
+    def screen(when: datetime, high_share: float) -> Case:
         n = next(counter)
         person = svc.register_person(
             s,
@@ -122,7 +124,9 @@ def seed_session(s: Session, *, logins: dict[str, str] | None = None, people: in
             if rng.random() >= chance:
                 break
             if action == "result_positive" and rng.random() < 0.5:
-                svc.apply_action(s, case_id=case.id, action="result_negative", actor_id=worker.id, now=when + timedelta(hours=after))
+                svc.apply_action(
+                    s, case_id=case.id, action="result_negative", actor_id=worker.id, now=when + timedelta(hours=after)
+                )
                 break
             svc.apply_action(s, case_id=case.id, action=action, actor_id=worker.id, now=when + timedelta(hours=after))
     # Run the deadline job as if it had been running daily, so some cases are escalated or lost.
@@ -135,7 +139,9 @@ def seed_session(s: Session, *, logins: dict[str, str] | None = None, people: in
     return {"site_id": site.id, **{f"{key}_id": member.id for key, member in staff.items()}}
 
 
-def seed(session_factory, *, logins: dict[str, str] | None = None, people: int = 40) -> dict[str, int]:
+def seed(
+    session_factory: sessionmaker[Session], *, logins: dict[str, str] | None = None, people: int = 40
+) -> dict[str, int]:
     with session_factory() as s:
         ids = seed_session(s, logins=logins, people=people)
         s.commit()

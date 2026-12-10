@@ -67,24 +67,27 @@ class S3Storage:
         )
 
     def upload_form(self, key: str, content_type: str) -> dict[str, Any]:
-        return self._s3.generate_presigned_post(
+        form: dict[str, Any] = self._s3.generate_presigned_post(
             Bucket=self.bucket,
             Key=check_key(key),
             Fields={"Content-Type": content_type},
             Conditions=[{"Content-Type": content_type}, ["content-length-range", 1, MAX_UPLOAD_BYTES]],
             ExpiresIn=600,
         )
+        return form
 
     def view_url(self, key: str) -> str:
-        return self._s3.generate_presigned_url(
+        url: str = self._s3.generate_presigned_url(
             "get_object", Params={"Bucket": self.bucket, "Key": check_key(key)}, ExpiresIn=600
         )
+        return url
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         self._s3.put_object(Bucket=self.bucket, Key=check_key(key), Body=data, ContentType=content_type)
 
     def get(self, key: str) -> bytes:
-        return self._s3.get_object(Bucket=self.bucket, Key=check_key(key))["Body"].read()
+        data: bytes = self._s3.get_object(Bucket=self.bucket, Key=check_key(key))["Body"].read()
+        return data
 
 
 def make_storage(spec: str, region: str) -> Storage:
