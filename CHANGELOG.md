@@ -5,6 +5,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `training/`: everything to fine-tune a TB reader when partner data arrives.
+  A data request sheet for hospitals, a manifest format with checks (missing,
+  duplicate and unreadable films, single-class sites, weak labels),
+  patient-level splits that never move a patient, DICOM de-identification,
+  GPU fine-tuning with staged unfreezing and a hyperparameter sweep,
+  evaluation by site and patient group, and export to the deployed reader's
+  format with a parity check. Research only; no data or weights are included.
+- `tools/train_tb_head.py`: a TB scoring layer on the built-in reader's
+  features from two public datasets, as a baseline.
+- ADR 0006: the model design (DenseNet-121 from chest X-ray weights, one TB
+  output, stages by data size, what counts as good enough to pilot).
+
+### Changed
+- The reader accepts a model that names its own screening outputs
+  (`screening_findings` in `model.json`), such as a single TB output.
+
 ## [0.4.0] - 2026-12-11
 
 ### Added

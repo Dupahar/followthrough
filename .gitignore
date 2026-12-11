@@ -35,3 +35,7 @@ coverage.xml
 htmlcov/
 .mypy_cache/
 .ruff_cache/
+
+# Training: its own environment, run outputs and any prepared data
+.venv-train/
+runs/

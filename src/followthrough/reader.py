@@ -152,9 +152,12 @@ class Reader:
         self.source: str = meta["source"]
         self.model_version: str = meta["model_version"]
         self.pathologies: list[str] = meta["pathologies"]
-        self._usable = [
-            i for i, name in enumerate(self.pathologies) if name in SCREENING_FINDINGS and not np.isnan(self._op[i])
-        ]
+        # A fine-tuned model names its own screening outputs (for example just
+        # "Tuberculosis"); the general model uses the list above.
+        wanted = tuple(meta.get("screening_findings", SCREENING_FINDINGS))
+        self._usable = [i for i, name in enumerate(self.pathologies) if name in wanted and not np.isnan(self._op[i])]
+        if not self._usable:
+            raise ValueError(f"model in {model_dir} has no usable screening findings")
 
     def predict_array(self, x: np.ndarray) -> dict[str, Any]:
         features = self._session.run(None, {"image": x[None].astype(np.float32)})[0][0]  # (1024, 7, 7)

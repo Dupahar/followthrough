@@ -53,6 +53,7 @@ followthrough = ["*.pem", "migrations/script.py.mako"]
 # ---------------------------------------------------------------- tests
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # the training package lives at the repository root
 # Browser tests run in their own session (pytest -m e2e tests/e2e): Playwright keeps an event loop running.
 addopts = "--strict-markers -m 'not e2e'"
 markers = [
@@ -99,6 +100,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S311", "PLW0108", "PT011", "PT017", "PT018"]
 "tools/**" = ["S603", "S607", "S310", "T201"]
+"training/**" = ["T201", "S311"]
 "src/followthrough/demo.py" = ["S311"]  # synthetic data, not security
 
 # ---------------------------------------------------------------- types

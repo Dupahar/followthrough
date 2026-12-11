@@ -229,6 +229,7 @@ the live system. Set-up, costs and removal: [docs/deployment.md](docs/deployment
 | [Deployment](docs/deployment.md) | Deploying, adding staff, alarm emails, costs, removal |
 | [Runbook](docs/runbook.md) | Alarms, failed reads, rollbacks, routine operations |
 | [Threat model](docs/threat-model.md) | Assets, trust boundaries, threats, controls and open gaps |
+| [Training a TB reader](training/README.md) | Data request for hospitals, checks, fine-tuning on a local GPU, evaluation, export |
 | [Decisions](docs/adr/README.md) | Architecture decision records |
 | [Changelog](CHANGELOG.md) | What changed in each version |
 

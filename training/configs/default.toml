@@ -1,0 +1,28 @@
+# Defaults for fine-tuning on an 8 GB GPU (RTX 4060). Override any value on
+# the command line:  --set train.lr_trunk=3e-5 --set train.epochs=40
+
+[data]
+holdout_sites = []        # whole sites kept out of training, reported as "external"
+split_seed = "followthrough-v1"   # never change this once a test set has been looked at
+
+[model]
+init = "densenet121-res224-all"   # TorchXRayVision weights to start from
+
+[train]
+epochs = 30
+warmup_epochs = 2         # train only the new scoring layer first, trunk frozen
+unfreeze = "all"          # after warm-up: "all" (2,000+ films) or "last_block" (500 to 2,000)
+batch_size = 32
+lr_head = 1e-3
+lr_trunk = 1e-4
+weight_decay = 1e-4
+patience = 6              # stop after this many epochs without a better validation AUC
+seed = 7
+amp = true                # mixed precision: about half the memory, faster on RTX cards
+
+[augment]                 # no left-right flip: the heart's side is anatomy, not noise
+rotate_degrees = 8.0
+translate = 0.05
+scale = 0.10
+brightness = 0.10
+contrast = 0.15
