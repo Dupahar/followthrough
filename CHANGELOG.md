@@ -16,7 +16,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
   for in-browser agents, running entirely in the browser on rules generated
   from the Python source; it never calls the API.
 - Launch and walkthrough videos (`docs/launch-video`, built in `video/`), a
-  banner and a pipeline graphic; the README is restyled around them.
+  banner and a pipeline graphic; the README is restyled around them. The
+  launch video (2 min 8 s, 15 scenes) is built as OpenMotion-contract HTML
+  and GSAP scenes from real screenshots, with original synthesised music
+  (`video/launch`).
 - Jira Service Management integration (`integrations/jira-forge`, a Forge
   app): every follow-up case becomes one request with its step, owner and
   due date, updated as the case moves and resolved when it closes, plus a

@@ -41,21 +41,23 @@
   <img src="docs/assets/launch-teaser.gif" alt="Followthrough launch video teaser" width="88%"/>
 </a>
 
-**[▶ Watch the launch video](https://dupahar.github.io/followthrough/docs/launch-video/Followthrough_Launch_Video.mp4)** · 54 s · 1080p · [download](docs/launch-video/Followthrough_Launch_Video.mp4)
+**[▶ Watch the full launch video](https://dupahar.github.io/followthrough/docs/launch-video/Followthrough_Launch_Video.mp4)** · 2 min 8 s · 1080p · [download](docs/launch-video/Followthrough_Launch_Video.mp4)
 &nbsp;|&nbsp;
 **[▶ 3-minute walkthrough](https://dupahar.github.io/followthrough/docs/launch-video/Followthrough_Walkthrough_3min.mp4)** · [download](docs/launch-video/Followthrough_Walkthrough_3min.mp4)
 
 </div>
 
 <details>
-<summary><b>🎞️ The video at a glance</b></summary>
+<summary><b>🎞️ All 15 scenes at a glance</b></summary>
 <br/>
-<img src="docs/assets/storyboard.png" alt="Storyboard of the Followthrough launch video, one frame every 6 seconds" width="100%"/>
+<img src="docs/assets/storyboard.png" alt="Storyboard of the 15 scenes in the launch video" width="100%"/>
+<br/>
+<sub>The video is generated from code: <code>docs/launch-video/scenes/*.html</code> are built, rendered and scored by <code>video/launch/</code>. Every product shot is a real screenshot.</sub>
 </details>
 
 **[▶ Agent page demo](https://dupahar.github.io/followthrough/docs/launch-video/Followthrough_Agent_Page_Demo.mp4)** (97 s): the [public page for AI agents](https://d23j1qtcejejv0.cloudfront.net/agents.html) running in a browser
 
-<sub>Both videos are built in code from the real app ([`video/`](video/)); the narration is a synthetic voice.</sub>
+<sub>All videos are built in code from the real app ([`video/`](video/)). The launch video has original synthesised music; the walkthrough and the agent demo use a synthetic voice.</sub>
 
 ## 🩺 What it does
 

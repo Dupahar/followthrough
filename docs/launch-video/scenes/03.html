@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>03 · Reveal: Followthrough</title>
+<style>{{FONTS_CSS}}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000}
+:root{--ink:#0B1220;--paper:#F5F1E8;--blue:#1B64BE;--sky:#A8D4FF;--coral:#F2603C;--mint:#7BE0A8}
+.frame{position:relative;width:{{W}}px;height:{{H}}px;overflow:hidden;font-family:'Body','Nirmala UI',sans-serif;-webkit-font-smoothing:antialiased}
+.frame.paper{background:var(--paper);color:var(--ink)}
+.frame.ink{background:var(--ink);color:var(--paper)}
+.dots{position:absolute;left:-140px;top:-140px;width:2200px;height:1360px;background-image:radial-gradient(circle,currentColor 2.2px,transparent 2.8px);background-size:44px 44px;opacity:.1}
+.abs{position:absolute}
+.kicker{position:absolute;left:120px;top:150px;font-family:'Mono';font-weight:500;font-size:22px;letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;gap:14px;white-space:nowrap}
+.kicker i{width:14px;height:14px;background:var(--coral);display:block;border-radius:3px}
+.h{position:absolute;left:120px;top:206px;font-family:'Display';font-weight:900;font-size:86px;line-height:1.04;letter-spacing:-.025em}
+.h .ln{display:block}
+.sub{position:absolute;left:120px;font-family:'Body';font-weight:400;font-size:33px;line-height:1.34;width:560px}
+.ink .sub{font-weight:300}
+.hl{position:relative;display:inline-block;padding:0 .1em;margin:0 -.03em}
+.hl .bg{position:absolute;left:0;right:0;top:.1em;bottom:.04em;background:var(--sky);transform-origin:0 50%;border-radius:8px}
+.hl .tx{position:relative}
+.tag{position:absolute;right:56px;bottom:40px;font-family:'Mono';font-weight:500;font-size:18px;letter-spacing:.12em;text-transform:uppercase;display:flex;gap:10px;align-items:center;opacity:.75}
+.tag b{width:10px;height:10px;border-radius:50%;background:var(--coral);display:block}
+.phone{position:absolute;padding:14px;border-radius:58px;background:var(--ink);box-shadow:16px 18px 0 rgba(11,18,32,.16)}
+.ink .phone{background:#050912;box-shadow:0 0 0 3px rgba(245,241,232,.22),16px 18px 0 rgba(0,0,0,.4)}
+.screen{position:relative;overflow:hidden;border-radius:44px;background:#fff}
+.st{position:absolute;left:0;top:0;opacity:0}
+.sticker{position:absolute;border:3px solid var(--ink);border-radius:24px;box-shadow:12px 12px 0 var(--ink)}
+.ink .sticker{border-color:var(--paper);box-shadow:12px 12px 0 rgba(0,0,0,.5)}
+.browser{position:absolute;border-radius:18px;overflow:hidden;background:#fff;border:3px solid var(--ink);box-shadow:16px 18px 0 var(--ink)}
+.ink .browser{border-color:var(--paper);box-shadow:16px 18px 0 rgba(0,0,0,.5)}
+.chrome{height:46px;background:var(--ink);display:flex;align-items:center;gap:9px;padding:0 18px}
+.chrome .d{width:12px;height:12px;border-radius:50%;background:rgba(245,241,232,.32)}
+.chrome .url{margin-left:14px;font-family:'Mono';font-weight:500;font-size:17px;color:rgba(245,241,232,.85);background:rgba(245,241,232,.1);padding:5px 14px;border-radius:8px}
+.view{position:relative;overflow:hidden}
+.touch{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(11,18,32,.42);opacity:0;z-index:30}
+.ring{position:absolute;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;border:5px solid var(--coral);opacity:0;z-index:31}
+.cursor{position:absolute;left:0;top:0;width:44px;height:44px;margin:-4px 0 0 -6px;z-index:40;opacity:0}
+.box{position:absolute;border:5px solid var(--coral);border-radius:12px;opacity:0;z-index:25}
+.mono{font-family:'Mono';font-weight:500;letter-spacing:.1em;text-transform:uppercase}
+.track{position:absolute;display:flex}
+.tk{position:relative;text-align:center;font-family:'Mono';font-weight:500;font-size:19px;letter-spacing:.06em;text-transform:uppercase}
+.tk i{display:block;width:34px;height:34px;border-radius:50%;margin:0 auto 16px;border:4px solid currentColor;background:transparent;position:relative;z-index:2}
+.tk::before{content:'';position:absolute;top:15px;right:50%;width:100%;height:4px;background:currentColor;opacity:.25}
+.tk:first-child::before{display:none}
+.tk .fill{position:absolute;top:15px;right:50%;width:100%;height:4px;background:var(--blue);transform-origin:0 50%;z-index:1}.logo{position:absolute;left:120px;top:250px;width:150px;height:150px}
+.word{position:absolute;left:300px;top:252px;font-family:'Display';font-weight:900;font-size:148px;letter-spacing:-.04em;line-height:1}
+.say{position:absolute;left:124px;top:470px;font-family:'Display';font-weight:600;font-size:58px;letter-spacing:-.02em;line-height:1.14;width:1150px}
+.track{left:120px;top:800px}.tk{width:232px}</style></head>
+<body><div class="frame paper" data-om-id="scene-03"><div class="dots"></div>
+<div class="kicker" style="top:176px"><i></i>Introducing</div>
+<div class="logo"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect x="9" y="9" width="46" height="46" rx="13" fill="#0B1220"/><rect x="5" y="5" width="46" height="46" rx="13" fill="#1B64BE" stroke="#0B1220" stroke-width="4"/><path d="M17 29l8 8 15-17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="word">Followthrough</div>
+<div class="say">From an AI flag to treatment, <span class="hl"><span class="bg"></span><span class="tx">with nobody lost in between.</span></span></div>
+<div class="track"><div class="tk"><i></i><span>Flagged</span></div><div class="tk"><i></i><span>Referred</span></div><div class="tk"><i></i><span>Sample collected</span></div><div class="tk"><i></i><span>Confirmed</span></div><div class="tk"><i></i><span>Treatment started</span></div></div>
+<div class="phone" id="dev" style="left:1540px;top:150px"><div class="screen" id="screen" style="width:330px;height:714px"><img class="st" id="s-phone-tasks" src="{{ASSET:assets/phone-tasks.png}}" style="width:330px;height:714px"></div></div>
+</div>
+{{GSAP}}
+<script>
+const D = 6;
+
+const tl = gsap.timeline({ paused: true });
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const sfx = (kind, t) => (window.__SFX = window.__SFX || []).push([kind, t]);
+function mk(parent, cls, css) { const d = document.createElement('div'); d.className = cls; Object.assign(d.style, css || {}); parent.appendChild(d); return d; }
+// switch a stack of real screenshots: only `id` visible from time t
+function show(id, t) {
+  const el = document.getElementById(id);
+  el.parentElement.querySelectorAll(':scope > .st').forEach(g => tl.set(g, { opacity: g === el ? 1 : 0 }, t));
+}
+// finger tap inside a phone screen (screen-space px)
+function tap(screen, x, y, t) {
+  sfx('tap', t);
+  const d = mk(screen, 'touch', { left: x + 'px', top: y + 'px' }), r = mk(screen, 'ring', { left: x + 'px', top: y + 'px' });
+  gsap.set(d, { opacity: 0, scale: 1.6 }); gsap.set(r, { opacity: 0, scale: 0.3 });
+  tl.to(d, { keyframes: [{ opacity: 1, scale: 1, duration: 0.22, ease: 'power2.out' }, { opacity: 1, duration: 0.12 }, { opacity: 0, duration: 0.3, ease: 'power2.in' }] }, t - 0.24);
+  tl.to(r, { keyframes: [{ opacity: 0.95, scale: 0.4, duration: 0.04, ease: 'none' }, { opacity: 0, scale: 1.5, duration: 0.6, ease: 'expo.out' }] }, t);
+}
+// desktop cursor in frame space
+let cx = null, cy = null, cfirst = true;
+function cursorTo(x, y, t, dur) {
+  const c = $('#cursor');
+  if (cfirst) { tl.fromTo(c, { x: x + 260, y: y + 220, opacity: 0 }, { x, y, opacity: 1, duration: dur, ease: 'power3.out' }, t); cfirst = false; }
+  else tl.fromTo(c, { x: cx, y: cy }, { x, y, duration: dur, ease: 'power2.inOut', immediateRender: false }, t);
+  cx = x; cy = y;
+}
+function click(t) {
+  sfx('click', t);
+  const r = mk($('.frame'), 'ring', { left: cx + 'px', top: cy + 'px' });
+  tl.fromTo('#cursor', { scale: 1 }, { scale: 0.8, duration: 0.09, ease: 'power2.in', immediateRender: false, transformOrigin: '10% 10%' }, t);
+  tl.fromTo('#cursor', { scale: 0.8 }, { scale: 1, duration: 0.22, ease: 'back.out(2)', immediateRender: false }, t + 0.09);
+  gsap.set(r, { opacity: 0, scale: 0.3 });
+  tl.to(r, { keyframes: [{ opacity: 0.95, scale: 0.4, duration: 0.04, ease: 'none' }, { opacity: 0, scale: 1.4, duration: 0.6, ease: 'expo.out' }] }, t);
+}
+// highlighter sweep behind a phrase; on dark scenes the words flip to ink as the marker arrives
+function sweep(sel, t) {
+  tl.fromTo(sel + ' .bg', { scaleX: 0 }, { scaleX: 1, duration: 0.55, ease: 'power3.out' }, t);
+  if ($('.frame.ink')) tl.fromTo(sel + ' .tx', { color: '#F5F1E8' }, { color: '#0B1220', duration: 0.25, ease: 'power1.out' }, t + 0.12);
+}
+// standard entrance for kicker, headline lines and sub
+function enter(t) {
+  if ($('.kicker')) tl.fromTo('.kicker', { x: -40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: 'power3.out' }, t);
+  tl.fromTo('.h .ln', { yPercent: 70, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.7, ease: 'power4.out', stagger: 0.11 }, t + 0.12);
+  if ($('.hl')) sweep('.h .hl', t + 0.75);
+  if ($('.sub')) tl.fromTo('.sub', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: 'power3.out' }, t + 0.95);
+  if ($('.tag')) tl.fromTo('.tag', { opacity: 0 }, { opacity: 0.75, duration: 0.5 }, t + 0.6);
+  tl.fromTo('.dots', { x: 0, y: 0 }, { x: 44, y: 22, duration: D, ease: 'none' }, 0);
+}
+// a device slides in, settles with a slight tilt, then keeps drifting
+function device(sel, t, tilt) {
+  tl.fromTo(sel, { x: 220, y: 40, rotation: tilt + 4, opacity: 0 }, { x: 0, y: 0, rotation: tilt, opacity: 1, duration: 0.95, ease: 'power4.out' }, t);
+  tl.to(sel, { y: -10, duration: (D - t - 1.2) / 2, ease: 'sine.inOut', yoyo: true, repeat: 1 }, t + 0.95);
+}
+function boxAt(sel, t, hold) {
+  tl.fromTo(sel, { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.35, ease: 'back.out(2)' }, t);
+  if (hold) tl.to(sel, { opacity: 0, duration: 0.3 }, t + hold);
+}
+function finish() { tl.to({}, { duration: Math.max(D - tl.duration(), 0.001) }); window.__SCENE_TIMELINE__ = tl; window.__SCENE_DURATION__ = D; }
+
+sfx('reveal', 0.25);
+tl.fromTo('.dots', { x: 0, y: 0 }, { x: 44, y: 22, duration: D, ease: 'none' }, 0);
+tl.fromTo('.kicker', { x: -40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: 'power3.out' }, 0.1);
+tl.fromTo('.logo', { scale: 0, rotation: -40 }, { scale: 1, rotation: 0, duration: 0.8, ease: 'back.out(1.8)' }, 0.25);
+tl.fromTo('.word', { x: -60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.8, ease: 'power4.out' }, 0.45);
+tl.fromTo('.say', { y: 36, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'power3.out' }, 1.1);
+sweep('.say .hl', 1.9);
+show('s-phone-tasks', 0); device('#dev', 0.7, 5);
+$$('.tk').forEach((el, i) => {
+  tl.fromTo(el, { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out' }, 2.5 + i * 0.12);
+  if (i) { const f = mk(el, 'fill'); tl.fromTo(f, { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: 'power2.inOut' }, 3.2 + i * 0.4); }
+  tl.to(el.querySelector('i'), { backgroundColor: i === 4 ? '#2FA36B' : '#1B64BE', borderColor: i === 4 ? '#2FA36B' : '#1B64BE', duration: 0.25 }, 3.2 + i * 0.4 + (i ? 0.3 : 0));
+});
+finish();
+</script></body></html>

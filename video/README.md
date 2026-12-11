@@ -6,7 +6,8 @@ and companies of up to 3 people; larger companies need a licence).
 
 | Video | Length | Render |
 |---|---|---|
-| Launch | 0:54 | `npm run render` |
+| **Launch** | 2:08 | see [`launch/README.md`](launch/README.md): HTML and GSAP scenes rendered frame by frame, with synthesised music |
+| Short teaser (earlier cut) | 0:54 | `npm run render` |
 | Walkthrough | 3:00 | `npm run render:demo` |
 | Agent page demo | 1:37 | `python video/agent-demo/record.py` (records the live page in a browser; needs Playwright and ffmpeg) |
 | Narrated versions | same | `npx remotion render src/index.ts LaunchNarrated out/launch-narrated.mp4` (or `DemoNarrated`) |

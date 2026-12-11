@@ -1,0 +1,77 @@
+[
+ {
+  "file": "01.html",
+  "name": "Hook: 56% never got the next test",
+  "durationSec": 7
+ },
+ {
+  "file": "02.html",
+  "name": "Problem: nobody owns the next step",
+  "durationSec": 8
+ },
+ {
+  "file": "03.html",
+  "name": "Reveal: Followthrough",
+  "durationSec": 6
+ },
+ {
+  "file": "04.html",
+  "name": "Upload: X-ray in, read in a minute",
+  "durationSec": 10
+ },
+ {
+  "file": "05.html",
+  "name": "Triage: one threshold does not fit all",
+  "durationSec": 8
+ },
+ {
+  "file": "06.html",
+  "name": "Doctor: own view first, AI second",
+  "durationSec": 11
+ },
+ {
+  "file": "07.html",
+  "name": "Doctor: agree, and it is referred",
+  "durationSec": 8
+ },
+ {
+  "file": "08.html",
+  "name": "Health worker: who is due, soonest first",
+  "durationSec": 8
+ },
+ {
+  "file": "09.html",
+  "name": "Health worker: one tap records the step",
+  "durationSec": 9
+ },
+ {
+  "file": "10.html",
+  "name": "Messages that give nothing away",
+  "durationSec": 9
+ },
+ {
+  "file": "11.html",
+  "name": "Escalation: missed deadlines get louder",
+  "durationSec": 10
+ },
+ {
+  "file": "12.html",
+  "name": "Dashboard: see where people drop off",
+  "durationSec": 9
+ },
+ {
+  "file": "13.html",
+  "name": "Calibration: thresholds from your own data",
+  "durationSec": 9
+ },
+ {
+  "file": "14.html",
+  "name": "Trust: the AI never decides alone",
+  "durationSec": 8
+ },
+ {
+  "file": "15.html",
+  "name": "Close: nobody lost in between",
+  "durationSec": 8
+ }
+]
