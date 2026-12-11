@@ -38,6 +38,8 @@ dev = [
     "mypy>=1.11",
     "pip-audit>=2.7",
 ]
+# Browser tests (tests/e2e); also run: python -m playwright install chromium
+e2e = ["playwright>=1.50", "pytest-playwright>=0.6"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
