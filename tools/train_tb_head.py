@@ -8,7 +8,8 @@ demo can score "TB-suggestive" instead of "general abnormal findings":
 - Montgomery County (138 films, 58 TB): never trained on; the external test.
 
 Both are from the U.S. National Library of Medicine (Jaeger et al., Quant
-Imaging Med Surg 2014). Download and unpack them, then:
+Imaging Med Surg 2014). Download them with ``python tools/fetch_tb_datasets.py``
+(resumable; it refuses the error pages the server sometimes sends), unpack, then:
 
     python tools/train_tb_head.py --shenzhen DIR --montgomery DIR [--out build/tb-head]
 
