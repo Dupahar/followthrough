@@ -52,7 +52,11 @@ pip install -e ../..            # for the shared forbidden-terms filter
 # 1. Dry run without Twilio or a model: the tests drive a whole call
 python -m pytest ../../tests/test_voice_agent.py
 
-# 2. Live
+# 2. Try the conversation in a terminal (nothing is dialled)
+python simulate.py              # scripted stand-in model
+python simulate.py --claude     # the real model
+
+# 3. Live
 ant auth login                  # or set ANTHROPIC_API_KEY
 export PUBLIC_URL=https://<your-tunnel>       # e.g. from ngrok http 8080
 export TWILIO_ACCOUNT_SID=... TWILIO_AUTH_TOKEN=... TWILIO_FROM=+1...
