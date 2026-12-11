@@ -1,0 +1,332 @@
+{
+ "generated_from": "src/followthrough (triage, workflow, messages) and integrations/agent-api/tools.py",
+ "older_age_years": 60,
+ "paediatric_age_years": 15,
+ "workflow": {
+  "steps": [
+   {
+    "step": "rejected_quality",
+    "owner": "radiographer",
+    "deadline_hours": 24,
+    "actions": [
+     {
+      "action": "retake",
+      "leads_to": "closed",
+      "outcome": "retaken"
+     }
+    ]
+   },
+   {
+    "step": "routine",
+    "owner": null,
+    "deadline_hours": null,
+    "actions": []
+   },
+   {
+    "step": "flagged",
+    "owner": "doctor",
+    "deadline_hours": 24,
+    "actions": [
+     {
+      "action": "agree",
+      "leads_to": "referred",
+      "outcome": null
+     },
+     {
+      "action": "disagree",
+      "leads_to": "closed",
+      "outcome": "clinician_override"
+     },
+     {
+      "action": "transferred",
+      "leads_to": "closed",
+      "outcome": "transferred"
+     }
+    ]
+   },
+   {
+    "step": "referred",
+    "owner": "health_worker",
+    "deadline_hours": 48,
+    "actions": [
+     {
+      "action": "sample_collected",
+      "leads_to": "sample_collected",
+      "outcome": null
+     },
+     {
+      "action": "declined",
+      "leads_to": "closed",
+      "outcome": "declined"
+     },
+     {
+      "action": "transferred",
+      "leads_to": "closed",
+      "outcome": "transferred"
+     }
+    ]
+   },
+   {
+    "step": "sample_collected",
+    "owner": "health_worker",
+    "deadline_hours": 72,
+    "actions": [
+     {
+      "action": "result_positive",
+      "leads_to": "confirmed",
+      "outcome": null
+     },
+     {
+      "action": "result_negative",
+      "leads_to": "closed",
+      "outcome": "negative"
+     },
+     {
+      "action": "transferred",
+      "leads_to": "closed",
+      "outcome": "transferred"
+     }
+    ]
+   },
+   {
+    "step": "confirmed",
+    "owner": "health_worker",
+    "deadline_hours": 168,
+    "actions": [
+     {
+      "action": "treatment_started",
+      "leads_to": "closed",
+      "outcome": "treatment_started"
+     },
+     {
+      "action": "declined",
+      "leads_to": "closed",
+      "outcome": "declined"
+     },
+     {
+      "action": "transferred",
+      "leads_to": "closed",
+      "outcome": "transferred"
+     }
+    ]
+   },
+   {
+    "step": "lost",
+    "owner": "programme_officer",
+    "deadline_hours": null,
+    "actions": [
+     {
+      "action": "transferred",
+      "leads_to": "closed",
+      "outcome": "transferred"
+     },
+     {
+      "action": "reopen",
+      "leads_to": "the step it was lost from",
+      "outcome": null
+     }
+    ]
+   },
+   {
+    "step": "closed",
+    "owner": null,
+    "deadline_hours": null,
+    "actions": []
+   }
+  ],
+  "escalation": "A missed deadline goes to the owner's supervisor with a new deadline; a second miss marks the case lost and hands it to the programme officer, who can reopen it where it stopped.",
+  "note": "Deadlines are placeholders until agreed with a TB programme."
+ },
+ "forbidden_words": [
+  "tb",
+  "tuberculosis",
+  "koch",
+  "kochs",
+  "dots",
+  "x-ray",
+  "xray",
+  "x ray",
+  "radiograph",
+  "scan",
+  "chest",
+  "lung",
+  "lungs",
+  "sputum",
+  "cough",
+  "infection",
+  "disease",
+  "positive",
+  "negative",
+  "result",
+  "results",
+  "diagnosis",
+  "nikshay",
+  "ni-kshay"
+ ],
+ "forbidden_devanagari": [
+  "टीबी",
+  "टी.बी",
+  "क्षय",
+  "तपेदिक",
+  "एक्स-रे",
+  "एक्सरे",
+  "बलगम",
+  "फेफड़",
+  "छाती",
+  "संक्रमण",
+  "बीमारी",
+  "रिपोर्ट",
+  "पॉजिटिव",
+  "नेगेटिव",
+  "निक्षय"
+ ],
+ "safe_example": "Namaste {name}. This is {clinic}. Please visit {place} on {date} for your follow-up appointment. To change the time, call {phone}.",
+ "district": {
+  "district": "Demo District (synthetic)",
+  "period": "last 90 days",
+  "sites": [
+   {
+    "site": "Demo Diagnostic Centre",
+    "screened": 1840,
+    "flagged": 312,
+    "referred": 268,
+    "sample_collected": 231,
+    "confirmed": 61,
+    "treatment_started": 57,
+    "lost": 19,
+    "overdue_now": 7
+   },
+   {
+    "site": "Riverside Clinic",
+    "screened": 960,
+    "flagged": 141,
+    "referred": 117,
+    "sample_collected": 84,
+    "confirmed": 22,
+    "treatment_started": 17,
+    "lost": 21,
+    "overdue_now": 12
+   },
+   {
+    "site": "Hill Road Health Post",
+    "screened": 420,
+    "flagged": 77,
+    "referred": 70,
+    "sample_collected": 66,
+    "confirmed": 15,
+    "treatment_started": 15,
+    "lost": 3,
+    "overdue_now": 1
+   }
+  ]
+ },
+ "steps": [
+  "flagged",
+  "referred",
+  "sample_collected",
+  "confirmed",
+  "treatment_started"
+ ],
+ "tools": [
+  {
+   "name": "explain_triage",
+   "title": "Explain a triage decision",
+   "description": "Given an AI chest X-ray reader's score and a site's thresholds, say whether Followthrough would flag the person for follow-up, which threshold applied and why, who owns the next step and its deadline. Pure rules; no patient data.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "The AI reader's score, 0 to 1."
+     },
+     "base_threshold": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "The site's threshold for this reader."
+     },
+     "age_years": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 130
+     },
+     "prior_tb": {
+      "type": "boolean",
+      "description": "Previously treated for TB."
+     },
+     "age_60_plus_threshold": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "prior_tb_threshold": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "view": {
+      "type": "string",
+      "enum": [
+       "PA",
+       "AP",
+       "LATERAL"
+      ]
+     },
+     "image_quality_ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "score",
+     "base_threshold"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "describe_workflow",
+   "title": "Describe the follow-up workflow",
+   "description": "The steps a flagged person's case goes through, who owns each step, the default deadline, the actions available and what happens when a deadline is missed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "follow_through_summary",
+   "title": "Summarise follow-through (synthetic data)",
+   "description": "How many flagged people reached each step from flag to treatment, where the largest drop is, and how many are lost or past deadline, for a SYNTHETIC demo district or one of its sites.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site": {
+      "type": "string",
+      "description": "Optional site name; omit for the whole district."
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "check_message",
+   "title": "Check a patient message for stigma safety",
+   "description": "Checks whether a text message to a patient would reveal health information (disease, test, body part or result, in English or Hindi) to anyone who reads their phone.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 2000
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "additionalProperties": false
+   }
+  }
+ ]
+}

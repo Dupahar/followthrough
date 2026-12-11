@@ -154,6 +154,7 @@ jobs:
         with:
           node-version: 22
       - run: node --check frontend/app.js
+      - run: node --check frontend/agents.js && node --check frontend/agent-tools.js
       - run: node -e "JSON.parse(require('fs').readFileSync('frontend/config.json','utf8'))"
       - name: Jira app logic tests (no Atlassian account needed)
         working-directory: integrations/jira-forge

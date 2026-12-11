@@ -6,7 +6,7 @@ for the demo video, and what still has to be done by a person.
 | Entry | Deadline | What is built | What is left |
 |---|---|---|---|
 | [Codegeist](codegeist.md) | 22 Dec 2026, 12:00 PT | Forge app, ticket sync, Rovo agent; logic tested | First deploy to an Atlassian site, demo video, rules check |
-| [Open Agentic Web](open-agentic-web.md) | 11 Jan 2027 | Read-only MCP server, `llms.txt`; tested | **Confirm the event's rules and spec**, public deploy, video |
+| [Open Agentic Web](open-agentic-web.md) | 11 Jan 2027 | Public agent page on the live site, read-only MCP server, `llms.txt`; tested | Rules check on Devpost, a video under two minutes |
 | [Twilio Voice AI](twilio-voice-ai.md) | 25 Jan 2027, 17:00 PT | Voice agent with stigma filter; tested with a scripted model | Twilio account, a real call, demo video |
 
 **Before submitting any of them:** read the Rules tab on its Devpost page

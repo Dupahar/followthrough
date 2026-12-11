@@ -11,6 +11,16 @@ synthetic follow-through statistics, with no account and no patient data.
 | `follow_through_summary` | "Where do people drop off?" The funnel from flag to treatment, the largest drop, lost and overdue counts, for a **synthetic** demo district or one of its sites. |
 | `check_message` | "Is this reminder safe to send?" Finds terms that would reveal health information to someone reading a patient's phone, in English and Hindi. |
 
+## The public page
+
+https://d23j1qtcejejv0.cloudfront.net/agents.html offers the same four tools
+to people, and to an in-browser agent where the browser supports page tools
+(WebMCP). It runs entirely in the browser (`frontend/agents.html`,
+`agents.js`, `agent-tools.js`) on `frontend/agent-data.json`, which
+`tools/build_agent_data.py` generates from the Python source. A test runs the
+browser code and the Python code on the same inputs and requires identical
+answers.
+
 ## Why it is safe to expose
 
 - **Read-only.** Every tool is annotated read-only; none can change anything.

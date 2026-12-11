@@ -231,3 +231,27 @@ def test_every_page_loads_without_errors(page: Page, server: Server, errors: lis
     page.goto(f"{server.url}/#/nowhere")
     expect(page.get_by_text("Page not found.")).to_be_visible()
     assert errors == []
+
+
+def test_public_agent_page_works_without_sign_in(page: Page, server: Server, errors: list[str]) -> None:
+    requests: list[str] = []
+    page.on("request", lambda r: requests.append(r.url))
+    page.goto(server.url + "/agents.html")
+    expect(page.get_by_role("heading", name="Followthrough, for people and AI agents")).to_be_visible()
+    # The examples run on load: an older person is flagged at the lower threshold.
+    expect(page.locator("#triage-out")).to_contain_text("Flagged")
+    expect(page.locator("#triage-out")).to_contain_text("age 60 plus rule")
+    expect(page.locator("#message-out")).to_contain_text("Not safe to send")
+    page.get_by_role("button", name="Try a safe one").click()
+    expect(page.locator("#message-out")).to_contain_text("Safe to send.")
+    page.locator("#summary-site").select_option("Riverside Clinic")
+    expect(page.locator("#summary-out")).to_contain_text("Riverside Clinic")
+    expect(page.locator("#workflow-out table")).to_contain_text("Programme officer")
+    # A younger person with the same score is routine; the same tools are scriptable.
+    page.locator('#triage-form [name="age_years"]').fill("30")
+    page.get_by_role("button", name="Explain").click()
+    expect(page.locator("#triage-out")).to_contain_text("Routine")
+    assert page.evaluate("window.FollowthroughAgent.call('check_message', {text: 'TB'}).safe_to_send") is False
+    # The page never calls the Followthrough API, so it cannot reach patient records.
+    assert not [u for u in requests if "/api/" in u]
+    assert errors == []

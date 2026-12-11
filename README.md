@@ -328,7 +328,7 @@ system. Set-up, costs and removal: [docs/deployment.md](docs/deployment.md).
 |---|---|---|
 | 🎫 [Jira Service Management](integrations/jira-forge/README.md) | A Forge app: one request per case with its deadline, updated as the case moves; a Rovo agent summarises overdue cases. No personal data leaves Followthrough. | Code complete; needs a first deploy to an Atlassian site |
 | 📞 [Voice agent](integrations/voice-agent/README.md) | A Twilio and Claude phone agent that books a consenting person's follow-up **without naming the disease**; every sentence passes the stigma filter before it is spoken. | Tested with a scripted model; needs a Twilio account for a real call |
-| 🤖 [For AI agents](integrations/agent-api/README.md) | A read-only MCP server: explain a triage decision, describe the workflow, summarise synthetic follow-through, check a message for stigma safety. No patient data. | Tested; not deployed publicly |
+| 🤖 [For AI agents](integrations/agent-api/README.md) | A [public page](https://d23j1qtcejejv0.cloudfront.net/agents.html) and a read-only MCP server: explain a triage decision, describe the workflow, summarise synthetic follow-through, check a message for stigma safety. No patient data. | Page live; MCP server tested, not deployed |
 | 🩻 Partner AI readers | `POST /api/studies/{id}/ai-results` with the reader's score; each reader gets its own calibrated threshold. | Live |
 
 ## 📚 Documentation

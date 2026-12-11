@@ -1,6 +1,8 @@
 # Open Agentic Web: Followthrough for AI agents
 
-**Status:** a read-only MCP server and `llms.txt` are built and tested. **The event's rules and technical spec have not been confirmed**: a search found no official page, only the phrase in use by the NANDA project. Confirm the event and its spec before relying on this draft; the entry may need an adapter for the event's own registry or protocol.
+**Status:** a public agent page, a read-only MCP server and `llms.txt` are built and tested. The page goes live at `https://d23j1qtcejejv0.cloudfront.net/agents.html` with the next deploy.
+
+**The event** is Cognizant's Open Agentic Web Challenge on Devpost (https://cognizant-agenticweb.devpost.com/), closing 11 January 2027 (a search result quoting the Devpost page gives 8:00 am PST). From the official announcements: entries are "publicly accessible, interconnected agentic websites" or the technologies and standards behind them; **no particular protocol is required**; it is open worldwide; the prize fund is $13,000. A search result quoting Devpost says the video must be under two minutes and show the project running in a browser. The Devpost rules page itself could not be read automatically: **read it while signed in** for the newness rule, team rules and the exact deliverables.
 
 ## Submission text (draft)
 
@@ -12,17 +14,17 @@
 Screening programmes, donors and researchers increasingly work through AI agents. Health software usually answers them with either nothing or far too much. We wanted a public, safe, read-only door.
 
 **What it does**
-A Model Context Protocol server with four tools:
+A public page on the Followthrough site, usable by people and by AI agents browsing for them, with four read-only tools. The same tools are also a Model Context Protocol server:
 
 - `explain_triage`: given an AI reader's score and a site's thresholds, say whether a person is flagged, which threshold applied (including lower thresholds for people aged 60+ or previously treated) and why.
 - `describe_workflow`: every step after a flag, who owns it, the deadline and how missed deadlines escalate.
 - `follow_through_summary`: the funnel from flag to treatment, the largest drop and overdue counts, for a synthetic district.
 - `check_message`: whether a reminder would reveal health information to someone reading a patient's phone, in English and Hindi.
 
-Plus `llms.txt` on the product site pointing agents to the right places.
+Where a browser lets sites offer tools to its agent (WebMCP), the page registers them automatically. The tool definitions and every rule are also published as one JSON file, and `llms.txt` points agents to the right places.
 
 **How we built it**
-A stateless MCP server (Streamable HTTP) in plain Python with no framework, sharing the product's real triage and workflow code, so answers match what the product does. It also runs behind an AWS Lambda function URL.
+The page runs entirely in the browser: plain HTML and JavaScript, no server calls. Its rules are generated from the product's Python source, and a test runs the browser code and the Python code on the same inputs and requires identical answers. The MCP server (Streamable HTTP, plain Python, stateless) shares the same code.
 
 **Why it is safe**
 Every tool is read-only and annotated as such. Nothing reads the database: tools compute from published rules and a fixed synthetic dataset, and a test fails if the tools module ever imports the data layer. Inputs are validated; unknown tools and arguments are refused.
@@ -36,6 +38,7 @@ Aggregate, privacy-reviewed statistics from real pilots; registration in agent d
 
 ## What only you can do
 
-- [ ] Find the official event page and rules; confirm the deadline (planned as 11 Jan 2027), whether existing work is allowed, and what protocol or registry an entry must use.
-- [ ] If it requires a public endpoint, deploy `mcp_server.handler` behind a Lambda function URL with a low reserved concurrency (it is not in the main stack on purpose), or host it anywhere that runs Python.
-- [ ] Record a short video of an agent calling the four tools; submit.
+- [ ] Read the Devpost rules while signed in: whether work begun on 10 Dec 2026 is allowed, team rules, and the exact deliverables.
+- [ ] Optional: "interconnected" is part of the brief. Consider registering the page in an agent index (the announcements mention MIT NANDA's index and Cognizant's Neuro SAN as starting points, neither required).
+- [ ] Optional: deploy the MCP server publicly (`mcp_server.handler` behind a Lambda function URL with a low reserved concurrency).
+- [ ] Record a video under two minutes showing the page in a browser, ideally with an agent using the tools; submit.

@@ -307,3 +307,8 @@ img.xray { display: block; max-width: 100%; max-height: 520px; }
   .funnel-bar, .meter-fill { background: CanvasText; }
   .pill { border: 1px solid CanvasText; }
 }
+
+/* ---------- public agent page ---------- */
+pre.json { font: 12px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; max-height: 280px; margin: 6px 0 0; }
+main ul { padding-left: 20px; }
+main li { margin-bottom: 8px; }

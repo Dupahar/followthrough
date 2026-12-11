@@ -13,6 +13,8 @@ This site is a web app for clinic staff and needs sign-in. Agents should use the
 
 ## For agents
 
+- [Agent page](https://d23j1qtcejejv0.cloudfront.net/agents.html): four read-only tools that run in the browser, for people and for in-browser agents
+- [Tool definitions and rules](https://d23j1qtcejejv0.cloudfront.net/agent-data.json): names, descriptions, input schemas and the rules themselves, as JSON
 - [Read-only MCP server](https://github.com/Dupahar/followthrough/tree/main/integrations/agent-api): explain a triage decision, describe the workflow, summarise synthetic follow-through, check a patient message for stigma safety
 
 ## Limits

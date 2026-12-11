@@ -12,6 +12,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
   only accepted for offered slots, and no name or number is stored.
 - Read-only MCP server for other AI agents (`integrations/agent-api`), on
   rules and synthetic data only, and `llms.txt` on the site.
+- A public agent page (`/agents.html`): the same four tools for people and
+  for in-browser agents, running entirely in the browser on rules generated
+  from the Python source; it never calls the API.
 - Launch and walkthrough videos (`docs/launch-video`, built in `video/`), a
   banner and a pipeline graphic; the README is restyled around them.
 - Jira Service Management integration (`integrations/jira-forge`, a Forge

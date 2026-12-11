@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Followthrough for people and AI agents: read-only tools that explain a screening triage decision, the follow-up workflow, synthetic follow-through statistics, and whether a patient message is stigma-safe. No patient data.">
+  <title>Followthrough for agents</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231b64be'/%3E%3Cpath d='M8 17.5l5 5L24 10' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="alternate" type="application/json" href="agent-data.json" title="Tool definitions and rules">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="appbar">
+    <a class="brand" href="agents.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1b64be"/><path d="M8 17.5l5 5L24 10" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Followthrough
+    </a>
+    <nav id="nav" aria-label="Main">
+      <a href="agents.html" aria-current="page">For agents</a>
+      <a href="./">Staff sign-in</a>
+      <a href="https://github.com/Dupahar/followthrough">GitHub</a>
+    </nav>
+  </header>
+  <div class="banner" role="note"><span>Prototype. Rules and synthetic numbers only: no patient data, and nothing here is medical advice.</span></div>
+
+  <main id="main" tabindex="-1">
+    <div class="page-head">
+      <div>
+        <h1>Followthrough, for people and AI agents</h1>
+        <p>Followthrough makes sure a person flagged by AI chest X-ray screening reaches the test and the treatment. This page opens its rules to anyone, and to any agent browsing on their behalf: four read-only tools that run entirely in your browser.</p>
+      </div>
+    </div>
+    <p id="agent-status" class="notice" role="status">Checking whether this browser exposes tools to an agent…</p>
+
+    <div class="grid">
+      <section class="card" aria-labelledby="t1">
+        <h2 id="t1">Explain a triage decision</h2>
+        <p class="muted small">Would a person be flagged for follow-up, at which threshold, and why?</p>
+        <form id="triage-form">
+          <div class="row">
+            <label>AI score (0 to 1)<input type="number" name="score" min="0" max="1" step="0.01" value="0.5" required></label>
+            <label>Site threshold<input type="number" name="base_threshold" min="0" max="1" step="0.01" value="0.6" required></label>
+          </div>
+          <div class="row">
+            <label>Age<input type="number" name="age_years" min="0" max="130" value="64"></label>
+            <label>Threshold for age 60+<input type="number" name="age_60_plus_threshold" min="0" max="1" step="0.01" value="0.45"></label>
+          </div>
+          <div class="row">
+            <label>Threshold if treated before<input type="number" name="prior_tb_threshold" min="0" max="1" step="0.01"></label>
+            <label>View<select name="view"><option>PA</option><option>AP</option></select></label>
+          </div>
+          <label class="check"><input type="checkbox" name="prior_tb">Previously treated for TB</label>
+          <label class="check"><input type="checkbox" name="image_quality_ok" checked>Image passed the quality check</label>
+          <div class="actions"><button class="primary">Explain</button></div>
+        </form>
+        <div id="triage-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="t3">
+        <h2 id="t3">Check a patient message</h2>
+        <p class="muted small">Anyone can read a phone screen. Would this reminder reveal health information?</p>
+        <form id="message-form">
+          <label>Message (English or Hindi)<textarea name="text" rows="4" maxlength="2000" required>Your TB test result is ready. Please come to the chest clinic.</textarea></label>
+          <div class="actions"><button class="primary">Check</button><button type="button" id="message-safe">Try a safe one</button></div>
+        </form>
+        <div id="message-out" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="t2">
+      <div class="split">
+        <div><h2 id="t2">Where do people drop off?</h2><p class="muted small" style="margin:0">Follow-through from flag to treatment. <b>Synthetic numbers</b>, in the shape of the real dashboard.</p></div>
+        <label style="margin:0;min-width:240px">Site<select id="summary-site"><option value="">Whole district</option></select></label>
+      </div>
+      <div id="summary-out" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="t4">
+      <h2 id="t4">The workflow after a flag</h2>
+      <p class="muted small">Every step has an owner and a deadline. Miss it, and the case goes up the chain.</p>
+      <div id="workflow-out"></div>
+    </section>
+
+    <section class="card" aria-labelledby="t5">
+      <h2 id="t5">For agents and developers</h2>
+      <p>The same four tools are available to software, three ways:</p>
+      <ul>
+        <li><b>In this page.</b> Browsers that let sites offer tools to an agent (WebMCP) get them registered automatically. They are also on <code>window.FollowthroughAgent.call(name, args)</code>.</li>
+        <li><b>As data.</b> <a href="agent-data.json">agent-data.json</a> has the tool definitions (names, descriptions, input schemas) and every rule this page uses. <a href="llms.txt">llms.txt</a> points to the documentation.</li>
+        <li><b>As an MCP server.</b> <a href="https://github.com/Dupahar/followthrough/tree/main/integrations/agent-api">integrations/agent-api</a> serves the same tools over the Model Context Protocol.</li>
+      </ul>
+      <p class="notice">Read-only by construction: the tools compute from published rules and a fixed synthetic dataset. They cannot reach patient records, because this page never talks to the Followthrough API.</p>
+    </section>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="agent-tools.js"></script>
+  <script src="agents.js"></script>
+</body>
+</html>
