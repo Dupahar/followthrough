@@ -335,6 +335,8 @@ system. Set-up, costs and removal: [docs/deployment.md](docs/deployment.md).
 
 | | |
 |---|---|
+| [One-page summary](docs/one-pager.md) | For screening programmes, hospitals and partners: the problem, what it does, what we are looking for |
+| [Hackathon submissions](docs/hackathons/README.md) | Draft text, demo-video scripts and what is left for each entry |
 | [Architecture](docs/architecture.md) | AWS components, request paths, design choices, scaling, data model |
 | [Case workflow](docs/workflow.md) | States, owners, deadlines, escalation, triage rules, messages |
 | [AI reader](docs/ai-reader.md) | The built-in model, preprocessing, quality checks, heatmaps, plugging in other readers |
