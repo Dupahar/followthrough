@@ -47,6 +47,7 @@ jobs:
       id-token: write # lets GitHub sign the OIDC token AWS exchanges for credentials
     env:
       AWS_REGION: ap-south-1
+      MODEL_TOOLS: torch2.15.0-tv0.29.2-xrv1.5.7-onnx1.23.2
       # The exact commit CI tested, or the ref chosen by hand.
       DEPLOY_REF: ${{ github.event.workflow_run.head_sha || inputs.ref }}
     steps:
@@ -70,10 +71,23 @@ jobs:
           python -m venv infra/.venv
           infra/.venv/bin/python -m pip install -r infra/requirements.txt
 
+      # The demo model only changes when the export script or these pinned
+      # versions change, so it is cached and PyTorch is skipped otherwise.
+      - name: Restore the exported demo model
+        id: model-cache
+        uses: actions/cache@v6
+        with:
+          path: build/model
+          key: onnx-model-${{ env.MODEL_TOOLS }}-${{ hashFiles('tools/export_model.py') }}
+
       - name: Export the demo model to ONNX (CPU)
+        if: steps.model-cache.outputs.cache-hit != 'true'
         run: |
-          .venv/bin/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          .venv/bin/python -m pip install torchxrayvision onnx
+          # torch and torchvision both from the CPU index: PyPI's Linux
+          # torchvision is a CUDA build that does not work with CPU torch.
+          .venv/bin/python -m pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/python -m pip install torchxrayvision==1.5.7 onnx==1.23.2
+          .venv/bin/python -m pip list | grep -iE "^(torch|torchvision|torchxrayvision|onnx) "
           .venv/bin/python tools/export_model.py build/model
 
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2

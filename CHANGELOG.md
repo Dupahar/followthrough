@@ -26,6 +26,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `tools/deploy.py` works on Linux as well as Windows.
 
 ### Fixed
+- Deploys from GitHub failed while exporting the demo model: PyPI's Linux
+  `torchvision` is a CUDA build and does not work with CPU-only torch. Torch
+  and torchvision now both come from the CPU index at pinned versions, and
+  the exported model is cached between deploys.
 - Uploading an X-ray from the web app failed with "Field required": the
   view picker shared its id with the page container, so the view was never
   sent.

@@ -7,9 +7,15 @@
 - The exported model (needs `torch` and `torchxrayvision` once):
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install torch torchxrayvision onnx
+.\.venv\Scripts\python.exe -m pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -m pip install torchxrayvision==1.5.7 onnx==1.23.2
 .\.venv\Scripts\python.exe tools\export_model.py build\model
 ```
+
+Install `torch` and `torchvision` together from the CPU index: on Linux,
+PyPI's `torchvision` is a CUDA build that does not work with CPU-only torch.
+These are the versions the deploy workflow uses; it caches the exported
+model, so it only runs the export when they or `tools/export_model.py` change.
 
 ## Deploy
 
