@@ -233,3 +233,19 @@ def _check_jwt(app):
     # The dev header is ignored in jwt mode.
     assert call("/api/me", headers={"x-staff-id": "1"})["statusCode"] == 401
     assert call("/api/dev/staff")["statusCode"] in (401, 404)
+
+
+def test_every_response_has_a_request_id_and_one_log_line(client, caplog):
+    import logging
+
+    with caplog.at_level(logging.INFO, logger="followthrough.api"):
+        response = client.get("/api/health")
+        missing = client.get("/api/cases/999999", headers={"X-Staff-Id": "1"})
+    assert response.status_code == 200 and len(response.headers["X-Request-ID"]) == 32
+    assert missing.headers["X-Request-ID"] != response.headers["X-Request-ID"]
+    lines = [r for r in caplog.records if r.getMessage() == "request"]
+    assert [(r.method, r.route, r.status) for r in lines] == [
+        ("GET", "/api/health", 200),
+        ("GET", "/api/cases/{case_id}", missing.status_code),
+    ]
+    assert all(r.duration_ms >= 0 for r in lines)

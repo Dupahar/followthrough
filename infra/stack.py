@@ -7,6 +7,7 @@ Browser ── CloudFront ──┬── /*      S3 (static frontend, private, 
 Browser ── signed POST ──> S3 images bucket ── uploads/ event ──> Reader Lambda (ONNX model)
                                                                     └── invokes API Lambda with the result
 EventBridge (every 3 h) ──> API Lambda: escalate overdue cases
+Failed reads ──> SQS dead-letter queue. Alarms ──> SNS topic (optional email).
 
 Cost notes: no NAT gateway and no interface endpoints (the API Lambda needs
 neither: it only talks to the database, and signs S3 URLs locally). Aurora
@@ -23,26 +24,43 @@ from aws_cdk import aws_apigatewayv2_authorizers as authorizers
 from aws_cdk import aws_apigatewayv2_integrations as integrations
 from aws_cdk import aws_cloudfront as cloudfront
 from aws_cdk import aws_cloudfront_origins as origins
+from aws_cdk import aws_cloudwatch as cloudwatch
+from aws_cdk import aws_cloudwatch_actions as cw_actions
 from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_ec2 as ec2
 from aws_cdk import aws_events as events
 from aws_cdk import aws_events_targets as targets
 from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_lambda_destinations as destinations
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_rds as rds
 from aws_cdk import aws_s3 as s3
 from aws_cdk import aws_s3_deployment as s3deploy
 from aws_cdk import aws_s3_notifications as s3n
+from aws_cdk import aws_sns as sns
+from aws_cdk import aws_sns_subscriptions as subscriptions
+from aws_cdk import aws_sqs as sqs
 from constructs import Construct
 
 DB_NAME = "followthrough"
 DB_APP_USER = "ft_app"
+# Access log line for every API request. No request bodies, so no patient data.
+ACCESS_LOG_FORMAT = (
+    '{"requestId":"$context.requestId","time":"$context.requestTime","ip":"$context.identity.sourceIp",'
+    '"method":"$context.httpMethod","path":"$context.path","status":"$context.status",'
+    '"latencyMs":"$context.responseLatency","integrationLatencyMs":"$context.integrationLatency",'
+    '"user":"$context.authorizer.claims.username","authError":"$context.authorizer.error",'
+    '"integrationError":"$context.integrationErrorMessage"}'
+)
 
 
 class FollowthroughStack(Stack):
     def __init__(self, scope: Construct, construct_id: str, *, build_dir: Path, frontend_dir: Path, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
         suffix = self.node.addr[-8:]
+        # Deploy once with -c allow_destroy=true before "cdk destroy" (see docs/deployment.md).
+        allow_destroy = str(self.node.try_get_context("allow_destroy")).lower() == "true"
+        alarm_email = self.node.try_get_context("alarm_email")
 
         # ---------------- network: private only ----------------
         vpc = ec2.Vpc(
@@ -77,7 +95,12 @@ class FollowthroughStack(Stack):
             iam_authentication=True,
             enable_data_api=True,  # used only by the deploy script to create the app's database role
             storage_encrypted=True,
-            backup=rds.BackupProps(retention=Duration.days(7)),
+            backup=rds.BackupProps(retention=Duration.days(14), preferred_window="20:30-21:30"),  # 02:00 IST
+            preferred_maintenance_window="sun:21:45-sun:22:45",
+            deletion_protection=not allow_destroy,
+            copy_tags_to_snapshot=True,
+            cloudwatch_logs_exports=["postgresql"],
+            cloudwatch_logs_retention=logs.RetentionDays.ONE_MONTH,
             removal_policy=RemovalPolicy.SNAPSHOT,
         )
 
@@ -93,6 +116,14 @@ class FollowthroughStack(Stack):
             encryption=s3.BucketEncryption.S3_MANAGED,
             enforce_ssl=True,
             object_ownership=s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
+            # Overwritten or deleted images stay recoverable for 30 days.
+            versioned=True,
+            lifecycle_rules=[
+                s3.LifecycleRule(
+                    noncurrent_version_expiration=Duration.days(30),
+                    abort_incomplete_multipart_upload_after=Duration.days(1),
+                )
+            ],
             removal_policy=RemovalPolicy.RETAIN,
         )
         site = s3.Bucket(
@@ -104,6 +135,14 @@ class FollowthroughStack(Stack):
             removal_policy=RemovalPolicy.DESTROY,
             auto_delete_objects=True,
         )
+
+        # ---------------- observability shared by both functions ----------------
+        observability = {
+            "logging_format": lambda_.LoggingFormat.JSON,
+            "application_log_level_v2": lambda_.ApplicationLogLevel.INFO,
+            "system_log_level_v2": lambda_.SystemLogLevel.WARN,
+            "tracing": lambda_.Tracing.ACTIVE,
+        }
 
         # ---------------- API Lambda ----------------
         api_fn = lambda_.Function(
@@ -129,11 +168,21 @@ class FollowthroughStack(Stack):
             log_group=logs.LogGroup(
                 self, "ApiLogs", retention=logs.RetentionDays.ONE_MONTH, removal_policy=RemovalPolicy.DESTROY
             ),
+            **observability,
         )
         cluster.grant_connect(api_fn, DB_APP_USER)
         images.grant_read_write(api_fn)  # signs upload forms and view links
 
         # ---------------- reader Lambda ----------------
+        # S3 invokes the reader asynchronously; anything that still fails after
+        # one retry lands here for inspection and replay (see docs/runbook.md).
+        failed_reads = sqs.Queue(
+            self,
+            "FailedReads",
+            retention_period=Duration.days(14),
+            encryption=sqs.QueueEncryption.SQS_MANAGED,
+            enforce_ssl=True,
+        )
         reader_fn = lambda_.Function(
             self,
             "ReaderFunction",
@@ -144,6 +193,7 @@ class FollowthroughStack(Stack):
             memory_size=2048,
             timeout=Duration.seconds(90),
             retry_attempts=1,
+            on_failure=destinations.SqsDestination(failed_reads),
             environment={
                 "FOLLOWTHROUGH_BUCKET": images.bucket_name,
                 "FOLLOWTHROUGH_API_FUNCTION": api_fn.function_name,
@@ -152,6 +202,7 @@ class FollowthroughStack(Stack):
             log_group=logs.LogGroup(
                 self, "ReaderLogs", retention=logs.RetentionDays.ONE_MONTH, removal_policy=RemovalPolicy.DESTROY
             ),
+            **observability,
         )
         images.grant_read(reader_fn, "uploads/*")
         images.grant_put(reader_fn, "heatmaps/*")
@@ -177,6 +228,11 @@ class FollowthroughStack(Stack):
         stage = http_api.default_stage.node.default_child
         stage.add_property_override("DefaultRouteSettings.ThrottlingBurstLimit", 50)
         stage.add_property_override("DefaultRouteSettings.ThrottlingRateLimit", 20)
+        access_logs = logs.LogGroup(
+            self, "ApiAccessLogs", retention=logs.RetentionDays.ONE_MONTH, removal_policy=RemovalPolicy.DESTROY
+        )
+        stage.add_property_override("AccessLogSettings.DestinationArn", access_logs.log_group_arn)
+        stage.add_property_override("AccessLogSettings.Format", ACCESS_LOG_FORMAT)
 
         # ---------------- web front end ----------------
         api_origin = origins.HttpOrigin(f"{http_api.api_id}.execute-api.{self.region}.amazonaws.com")
@@ -255,6 +311,9 @@ class FollowthroughStack(Stack):
                 require_symbols=False,
             ),
             account_recovery=cognito.AccountRecovery.NONE,
+            # Authenticator-app codes; staff can opt in now, and a site can make it mandatory.
+            mfa=cognito.Mfa.OPTIONAL,
+            mfa_second_factor=cognito.MfaSecondFactor(sms=False, otp=True),
             removal_policy=RemovalPolicy.DESTROY,
         )
         users.add_domain("Domain", cognito_domain=cognito.CognitoDomainOptions(domain_prefix=cognito_domain_prefix))
@@ -299,6 +358,81 @@ class FollowthroughStack(Stack):
             memory_limit=256,
         )
 
+        # ---------------- alarms and dashboard ----------------
+        alarm_topic = sns.Topic(self, "Alarms", display_name="Followthrough alarms", enforce_ssl=True)
+        if alarm_email:
+            alarm_topic.add_subscription(subscriptions.EmailSubscription(alarm_email))
+        five_min = Duration.minutes(5)
+        alarm_specs = [
+            ("ApiErrors", "API Lambda raised errors", api_fn.metric_errors(period=five_min), 1),
+            (
+                "ApiThrottles",
+                "API Lambda was throttled (concurrency limit)",
+                api_fn.metric_throttles(period=five_min),
+                1,
+            ),
+            ("Api5xx", "API returned server errors", http_api.metric_server_error(period=five_min), 3),
+            ("ReaderErrors", "X-ray reader raised errors", reader_fn.metric_errors(period=five_min), 1),
+            (
+                "FailedReads",
+                "An X-ray read failed after retrying; see the dead-letter queue",
+                failed_reads.metric_approximate_number_of_messages_visible(period=five_min, statistic="Maximum"),
+                1,
+            ),
+        ]
+        for alarm_id, description, metric, threshold in alarm_specs:
+            alarm = cloudwatch.Alarm(
+                self,
+                f"{alarm_id}Alarm",
+                alarm_description=description,
+                metric=metric,
+                threshold=threshold,
+                evaluation_periods=1,
+                comparison_operator=cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+                treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
+            )
+            alarm.add_alarm_action(cw_actions.SnsAction(alarm_topic))
+
+        db_capacity = cloudwatch.Metric(
+            namespace="AWS/RDS",
+            metric_name="ServerlessDatabaseCapacity",
+            dimensions_map={"DBClusterIdentifier": cluster.cluster_identifier},
+            period=five_min,
+            statistic="Maximum",
+        )
+        dashboard = cloudwatch.Dashboard(self, "Dashboard", dashboard_name=f"Followthrough-{suffix}")
+        dashboard.add_widgets(
+            cloudwatch.GraphWidget(
+                title="API requests and errors",
+                left=[http_api.metric_count(period=five_min)],
+                right=[http_api.metric_client_error(period=five_min), http_api.metric_server_error(period=five_min)],
+            ),
+            cloudwatch.GraphWidget(
+                title="API latency (p50 / p95)",
+                left=[
+                    http_api.metric_latency(period=five_min, statistic="p50"),
+                    http_api.metric_latency(period=five_min, statistic="p95"),
+                ],
+            ),
+            cloudwatch.GraphWidget(
+                title="Lambda errors and throttles",
+                left=[api_fn.metric_errors(period=five_min), reader_fn.metric_errors(period=five_min)],
+                right=[api_fn.metric_throttles(period=five_min), reader_fn.metric_throttles(period=five_min)],
+            ),
+        )
+        dashboard.add_widgets(
+            cloudwatch.GraphWidget(
+                title="X-ray reads (invocations / duration p95)",
+                left=[reader_fn.metric_invocations(period=five_min)],
+                right=[reader_fn.metric_duration(period=five_min, statistic="p95")],
+            ),
+            cloudwatch.GraphWidget(title="Database capacity (ACU; 0 = paused)", left=[db_capacity]),
+            cloudwatch.SingleValueWidget(
+                title="Failed reads waiting",
+                metrics=[failed_reads.metric_approximate_number_of_messages_visible(period=five_min)],
+            ),
+        )
+
         # ---------------- outputs (read by tools/deploy.py) ----------------
         CfnOutput(self, "SiteUrl", value=site_url)
         CfnOutput(self, "UserPoolId", value=users.user_pool_id)
@@ -306,3 +440,6 @@ class FollowthroughStack(Stack):
         CfnOutput(self, "ClusterArn", value=cluster.cluster_arn)
         CfnOutput(self, "DbSecretArn", value=cluster.secret.secret_arn)
         CfnOutput(self, "ImagesBucket", value=images.bucket_name)
+        CfnOutput(self, "FailedReadsQueueUrl", value=failed_reads.queue_url)
+        CfnOutput(self, "AlarmTopicArn", value=alarm_topic.topic_arn)
+        CfnOutput(self, "DashboardName", value=dashboard.dashboard_name)

@@ -5,6 +5,7 @@
 **From an AI flag on a chest X-ray to a confirmed diagnosis and treatment, with nobody lost in between.**
 
 [![CI](https://github.com/Dupahar/followthrough/actions/workflows/ci.yml/badge.svg)](https://github.com/Dupahar/followthrough/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Dupahar/followthrough/actions/workflows/codeql.yml/badge.svg)](https://github.com/Dupahar/followthrough/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)
 ![AWS serverless](https://img.shields.io/badge/AWS-serverless-FF9900)
@@ -33,7 +34,7 @@ their case is closed for a recorded reason.
 | | |
 |---|---|
 | **Upload and read** | A radiographer uploads the X-ray; an AI reader scores it, checks image quality and shows where it looked. Any partner reader can plug in. |
-| **Site-calibrated triage** | Each site sets versioned thresholds per AI reader, with lower ones for people aged 60+ or previously treated for TB, whom AI under-detects. |
+| **Site-calibrated triage** | Each site calibrates a threshold per AI reader on its own validation data (sensitivity and specificity with 95% confidence intervals against the WHO targets) and saves it as a versioned rule, with lower thresholds for people aged 60+ or previously treated for TB, whom AI under-detects. |
 | **The doctor decides** | The AI result stays hidden until the doctor opens it, and the read records whether they did. Disagreeing needs a reason. |
 | **Owners, deadlines, escalation** | Missed deadlines go to a supervisor, then to the programme officer as "lost", and lost cases can be reopened where they stopped. |
 | **Stigma-safe messages** | Reminders never name the disease, the test or a result, checked on every message. |
@@ -59,8 +60,9 @@ flowchart LR
 Runs serverless on AWS in Mumbai: CloudFront and S3 for the web app, Cognito
 for sign-in, API Gateway and Lambda for the API, Aurora Serverless v2
 PostgreSQL (private, IAM-authenticated, pauses when idle), and an
-S3-triggered Lambda running the AI model with ONNX Runtime. Idle cost is a
-few dollars a month. See [docs/architecture.md](docs/architecture.md).
+S3-triggered Lambda running the AI model with ONNX Runtime. Alarms, a
+dashboard, tracing and a dead-letter queue for failed reads come with it.
+Idle cost is a few dollars a month. See [docs/architecture.md](docs/architecture.md).
 
 ## Quick start (local)
 
@@ -76,7 +78,22 @@ python -m venv .venv
 
 Open http://127.0.0.1:8000 and pick a demo staff member. To score real
 uploads locally, export the model once (see [docs/ai-reader.md](docs/ai-reader.md)).
-Run the tests with `.\.venv\Scripts\python.exe -m pytest`.
+Run the checks CI runs:
+
+```powershell
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m ruff format --check .
+.\.venv\Scripts\python.exe -m mypy src
+.\.venv\Scripts\python.exe -m pytest --cov
+```
+
+Browser tests drive the web app in headless Chromium:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[e2e]"
+.\.venv\Scripts\python.exe -m playwright install chromium
+.\.venv\Scripts\python.exe -m pytest -m e2e tests\e2e
+```
 
 On macOS/Linux use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
 
@@ -99,7 +116,11 @@ live system end to end. See [docs/deployment.md](docs/deployment.md).
 | [Case workflow](docs/workflow.md) | States, owners, deadlines, escalation, triage rules, messages |
 | [AI reader](docs/ai-reader.md) | The built-in model, preprocessing, quality checks, heatmaps, plugging in other readers |
 | [API](docs/api.md) | Endpoints and permissions |
-| [Deployment](docs/deployment.md) | Deploying, adding staff, costs, removal |
+| [Deployment](docs/deployment.md) | Deploying, adding staff, alarm emails, costs, removal |
+| [Runbook](docs/runbook.md) | Alarms, failed reads, rollbacks, routine operations |
+| [Threat model](docs/threat-model.md) | Assets, trust boundaries, threats, controls and open gaps |
+| [Decisions](docs/adr/README.md) | Architecture decision records |
+| [Changelog](CHANGELOG.md) | What changed in each version |
 
 ## Repository layout
 
@@ -107,10 +128,11 @@ live system end to end. See [docs/deployment.md](docs/deployment.md).
 src/followthrough/   workflow, triage, messages, reader, services, API, Lambda handlers
 frontend/            web app (plain JavaScript, no build step)
 infra/               AWS CDK stack
-tools/               model export, Lambda build, deploy, add user, smoke test
-tests/               89 tests
+src/followthrough/migrations/   Alembic schema migrations
+tools/               model export, Lambda build, deploy, add user, smoke test, replay failed reads
+tests/               unit, API, migration and runtime tests (SQLite and PostgreSQL)
 requirements/        exact versions bundled into the Lambdas
-docs/                architecture, workflow, reader, API, deployment
+docs/                architecture, workflow, reader, API, deployment, runbook, threat model, ADRs
 ```
 
 ## Status and limits
@@ -121,8 +143,8 @@ docs/                architecture, workflow, reader, API, deployment
 - Deadlines are placeholders until agreed with a TB programme.
 - Messages are queued, not sent: SMS in India needs TRAI DLT registration.
 - Before any real patient data: a legal and regulatory review (DPDP Act,
-  CDSCO medical device software guidance), multi-factor sign-in, and the
-  items in [SECURITY.md](SECURITY.md).
+  CDSCO medical device software guidance), enforced multi-factor sign-in,
+  and the open items in the [threat model](docs/threat-model.md).
 
 ## Contributing
 

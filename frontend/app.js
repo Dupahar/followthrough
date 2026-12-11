@@ -294,14 +294,101 @@ route(/^#\/site$/, async (v) => {
     ${thresholds.map((t) => `<tr class="${t.in_force ? "" : "muted"}"><td>${esc(t.source)}${t.in_force ? ` <span class="pill">in force</span>` : ""}</td><td>${t.base}</td><td>${t.age_60_plus ?? "—"}</td><td>${t.prior_tb ?? "—"}</td><td>${fmt(t.created_at)}</td><td>${esc(t.note)}</td></tr>`).join("")}</table>
     ${canSet ? `<h3>Set a new version</h3><div class="row"><label>Reader<input type="text" id="src" value="xrv-densenet121-res224-all"></label><label>Base<input type="number" step="0.01" id="tb"></label><label>Age 60+<input type="number" step="0.01" id="t60"></label><label>Prior TB<input type="number" step="0.01" id="tp"></label></div>
       <label>Why (calibration data, date)<input type="text" id="tnote"></label><button id="saveT">Save threshold</button>` : ""}</div>
+    ${canSet ? calibrationCard() : ""}
     <div class="card"><h2>Staff</h2><table><tr><th>#</th><th>Name</th><th>Role</th><th>Sign-in</th></tr>
     ${staff.map((s) => `<tr><td>${s.id}</td><td>${esc(s.name)}</td><td>${esc(label(s.role))}</td><td>${esc(s.login || "—")}</td></tr>`).join("")}</table>
     ${canStaff ? `<h3>Add staff</h3><div class="row"><label>Name<input type="text" id="sname"></label><label>Role<select id="srole">${["radiographer", "doctor", "health_worker", "supervisor", "programme_officer"].map((r) => `<option value="${r}">${label(r)}</option>`).join("")}</select></label><label>Sign-in username<input type="text" id="slogin"></label></div>
       <p class="notice">An administrator also creates the matching sign-in account (tools/add_user.py).</p><button id="saveS">Add</button>` : ""}</div>`;
   const num = (sel) => ($(sel).value === "" ? null : Number($(sel).value));
   if ($("#saveT")) $("#saveT").onclick = async () => { await api("/thresholds", { body: { source: $("#src").value, base: num("#tb"), age_60_plus: num("#t60"), prior_tb: num("#tp"), note: $("#tnote").value || null } }); toast("Threshold saved."); render(); };
+  if (canSet) wireCalibration();
   if ($("#saveS")) $("#saveS").onclick = async () => { await api("/staff", { body: { name: $("#sname").value, role: $("#srole").value, login: $("#slogin").value || null } }); toast("Staff added."); render(); };
 });
+
+// ---------- threshold calibration ----------
+const pct = (x) => (x == null ? "—" : `${Math.round(x * 100)}%`);
+const ci = (a) => (a ? ` <span class="muted">(${pct(a[0])}–${pct(a[1])})</span>` : "");
+
+function calibrationCard() {
+  return `<div class="card"><h2>Calibrate a threshold</h2>
+    <p class="notice">Use data where <b>everyone</b> got a confirmatory test, whatever their AI score. Outcomes from routine follow-up only cover flagged people and overstate sensitivity.</p>
+    <p class="muted">CSV with a header: <code>score,label</code> and optionally <code>age,prior_tb</code>. Label is 1/0, yes/no or positive/negative. Nothing is saved until you save a threshold above.</p>
+    <div class="row"><label>Reader<input type="text" id="calSrc" value="xrv-densenet121-res224-all"></label>
+      <label>Sensitivity target<input type="number" id="calTarget" value="0.90" min="0.5" max="0.99" step="0.01"></label>
+      <label>CSV file<input type="file" id="calFile" accept=".csv,text/csv"></label></div>
+    <label>Or paste CSV<textarea id="calCsv" rows="4" placeholder="score,label,age,prior_tb&#10;0.91,1,64,0&#10;0.12,0,31,0"></textarea></label>
+    <button id="calRun" class="primary">Analyse</button> <button id="calExample">Load synthetic example</button>
+    <div id="calOut"></div></div>`;
+}
+
+function exampleCsv(n = 1500) {
+  let seed = 42;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const gauss = () => Math.sqrt(-2 * Math.log(rand() + 1e-12)) * Math.cos(2 * Math.PI * rand());
+  const lines = ["score,label,age,prior_tb"];
+  for (let i = 0; i < n; i++) {
+    const pos = rand() < 0.12, age = 15 + Math.floor(rand() * 70), prior = rand() < 0.1;
+    const mean = pos ? (age >= 60 ? 0.55 : 0.7) : 0.3;
+    lines.push(`${Math.min(1, Math.max(0, mean + 0.13 * gauss())).toFixed(3)},${pos ? 1 : 0},${age},${prior ? 1 : 0}`);
+  }
+  return lines.join("\n");
+}
+
+function rocSvg(curve, chosen) {
+  const pts = [[0, 0], ...curve.filter((p) => p.sensitivity != null && p.specificity != null).map((p) => [1 - p.specificity, p.sensitivity]).reverse(), [1, 1]];
+  const xy = ([x, y]) => `${(20 + x * 170).toFixed(1)},${(180 - y * 170).toFixed(1)}`;
+  const mark = chosen ? `<circle cx="${20 + (1 - chosen.specificity) * 170}" cy="${180 - chosen.sensitivity * 170}" r="4" fill="#b42318"/>` : "";
+  return `<svg viewBox="0 0 200 200" width="220" height="220" role="img" aria-label="ROC curve; red dot is the recommended threshold">
+    <rect x="20" y="10" width="170" height="170" fill="none" stroke="#c8cdd6"/>
+    <line x1="20" y1="180" x2="190" y2="10" stroke="#c8cdd6" stroke-dasharray="3 3"/>
+    <polyline points="${pts.map(xy).join(" ")}" fill="none" stroke="#1d4ed8" stroke-width="2"/>${mark}
+    <text x="105" y="197" font-size="9" text-anchor="middle">1 − specificity</text>
+    <text x="9" y="95" font-size="9" text-anchor="middle" transform="rotate(-90 9 95)">sensitivity</text></svg>`;
+}
+
+function calibrationResult(out) {
+  const groups = [["Everyone", out.all], ["Age 60+", out.subgroups.age_60_plus], ["Prior TB", out.subgroups.prior_tb]].filter(([, g]) => g);
+  const row = ([name, g]) => {
+    const r = g.recommended;
+    return `<tr><td>${name}</td><td>${g.n}</td><td>${g.positives}</td><td>${g.auc ?? "—"}</td>
+      <td><b>${r ? r.threshold : "—"}</b></td><td>${r ? pct(r.sensitivity) + ci(r.sensitivity_ci) : "—"}</td>
+      <td>${r ? pct(r.specificity) + ci(r.specificity_ci) : "—"}</td><td>${r ? pct(r.flag_rate) : "—"}</td>
+      <td>${r ? (r.meets_targets ? `<span class="ok">yes</span>` : `<span class="warn">no</span>`) : "—"}</td></tr>`;
+  };
+  const s = out.suggested;
+  return `<h3>Result for ${esc(out.source)}</h3>
+    ${out.warnings.map((w) => `<p class="warn">${esc(w)}</p>`).join("")}
+    <div class="grid"><div>${rocSvg(out.all.curve, out.all.recommended)}</div>
+    <div><table><tr><th>Group</th><th>People</th><th>Positive</th><th>AUC</th><th>Threshold</th><th>Sensitivity (95% CI)</th><th>Specificity (95% CI)</th><th>Flagged</th><th>WHO target</th></tr>
+      ${groups.map(row).join("")}</table>
+    <p class="muted">Threshold = the highest score cut-off that still reaches ${pct(out.targets.min_sensitivity)} sensitivity. WHO target: ≥${pct(out.targets.min_sensitivity)} sensitivity and ≥${pct(out.targets.min_specificity)} specificity.</p>
+    <p>Suggested rule: base <b>${s.base}</b>, age 60+ <b>${s.age_60_plus ?? "same as base"}</b>, prior TB <b>${s.prior_tb ?? "same as base"}</b>.</p>
+    <button id="calUse">Copy into "Set a new version"</button></div></div>`;
+}
+
+function wireCalibration() {
+  $("#calExample").onclick = () => { $("#calCsv").value = exampleCsv(); toast("Loaded 1,500 synthetic rows."); };
+  $("#calFile").onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    if (f.size > 5_000_000) { toast("File is larger than 5 MB.", true); return; }
+    $("#calCsv").value = await f.text();
+  };
+  $("#calRun").onclick = async () => {
+    const out = $("#calOut");
+    out.innerHTML = `<p class="muted">Analysing…</p>`;
+    try {
+      const res = await api("/thresholds/calibrate", { body: { source: $("#calSrc").value, csv: $("#calCsv").value, min_sensitivity: Number($("#calTarget").value) } });
+      out.innerHTML = calibrationResult(res);
+      $("#calUse").onclick = () => {
+        const s = res.suggested;
+        $("#src").value = res.source; $("#tb").value = s.base; $("#t60").value = s.age_60_plus ?? ""; $("#tp").value = s.prior_tb ?? ""; $("#tnote").value = s.note;
+        $("#tb").scrollIntoView({ behavior: "smooth", block: "center" });
+        toast("Review the values, then press Save threshold.");
+      };
+    } catch (e) { out.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+  };
+}
 
 async function devPicker(v) {
   const staff = await api("/dev/staff");
@@ -325,7 +412,7 @@ async function render() {
   v.innerHTML = `<div class="card">Page not found.</div>`;
 }
 
-window.addEventListener("unhandledrejection", (e) => toast(e.reason && e.reason.message ? e.reason.message : String(e.reason), true));
+window.addEventListener("unhandledrejection", (e) => { e.preventDefault(); toast(e.reason && e.reason.message ? e.reason.message : String(e.reason), true); });
 
 (async function main() {
   const v = $("#view");

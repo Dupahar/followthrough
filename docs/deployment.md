@@ -25,7 +25,7 @@ infra\.venv\Scripts\python.exe -m pip install -r infra\requirements.txt
 2. Bootstraps CDK in the account if needed and deploys the `Followthrough` stack.
 3. Creates the database role `ft_app` (IAM sign-in only) and its schema
    through the RDS Data API.
-4. Creates the tables.
+4. Runs the database migrations (the `migrate` job).
 5. With `--demo`: loads synthetic data and creates five demo sign-ins
    (`demo-officer`, `demo-supervisor`, `demo-doctor`, `demo-worker`,
    `demo-radiographer`). Passwords go to `build/demo-credentials.txt`, which
@@ -52,22 +52,36 @@ the health worker's steps.
 Creates the staff record and a Cognito user with a random password, printed
 once. Share it privately.
 
+## Alarm emails
+
+Alarms publish to an SNS topic. To get them by email, add your address to
+the `context` block of `infra/cdk.json` on the deploying machine (do not
+commit it), then deploy and confirm the email AWS sends:
+
+```json
+"alarm_email": "ops@example.org"
+```
+
 ## Costs (Mumbai, approximate)
 
 | Item | Idle | Notes |
 |---|---|---|
 | Aurora Serverless v2 | storage plus about one capacity-unit-hour a day | about $0.14 per capacity-unit-hour; pauses after 5 idle minutes |
 | Secrets Manager | $0.40/month | database admin secret |
-| Lambda, API Gateway, CloudFront, S3, Cognito Lite | about $0 at pilot volume | free tiers cover light use |
+| Lambda, API Gateway, CloudFront, S3, SQS, SNS, Cognito Lite | about $0 at pilot volume | free tiers cover light use |
+| CloudWatch alarms, dashboard, logs, X-Ray | about $0 | 5 alarms and 1 dashboard are inside the free tier; logs kept 30 days |
 
 The first request after a pause waits about 15 seconds while the database
 resumes.
 
 ## Remove
 
+The database has deletion protection, so turn it off first:
+
 ```powershell
 cd infra
-npx aws-cdk destroy Followthrough
+npx aws-cdk@2.1150.0 deploy Followthrough -c allow_destroy=true
+npx aws-cdk@2.1150.0 destroy Followthrough
 ```
 
 The images bucket is retained and the database leaves a final snapshot, on

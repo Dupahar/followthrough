@@ -25,6 +25,7 @@ same path sits behind sign-in, so use this page instead).
 | POST | `/api/studies/{id}/ai-results` | programme officer | Post a partner reader's score |
 | GET | `/api/funnel` | any staff | Counts at each step for the dashboard |
 | GET/POST | `/api/thresholds` | read: any staff; set: doctor, supervisor, programme officer | Threshold versions per reader |
+| POST | `/api/thresholds/calibrate` | doctor, supervisor, programme officer | Analyse validation data (CSV of score and confirmed result, optional age and prior TB): sensitivity and specificity with 95% CIs at every threshold, AUC, recommended thresholds for everyone, age 60+ and prior TB. Saves nothing |
 | GET/POST | `/api/staff` | read: any staff; add: supervisor, programme officer | Staff at my site |
 | POST | `/api/jobs/escalate` | programme officer | Run the deadline check now |
 

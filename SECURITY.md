@@ -24,10 +24,18 @@ We aim to acknowledge reports within a week.
   signed links. Cross-origin uploads are allowed only from the app's own site.
 - **Web app:** strict Content-Security-Policy, HSTS, no framing, no referrer.
 - **Patient messages:** checked so they never reveal health information.
+- **Monitoring:** API access logs, structured application logs without
+  request bodies, X-Ray tracing and alarms on errors and failed reads.
+- **Supply chain:** pinned dependencies, pip-audit and CodeQL in CI,
+  Dependabot updates.
+
+The full analysis is in the [threat model](docs/threat-model.md).
 
 ## Known gaps before real patient data
 
-- Multi-factor authentication is not enforced yet.
-- No database migration tool yet (schema changes need care).
-- No alarms or WAF in front of the API (API Gateway throttling only).
-- A legal and regulatory review (DPDP Act, CDSCO guidance) has not been done.
+- Multi-factor sign-in is available (authenticator app) but not enforced.
+- No WAF in front of CloudFront (API Gateway throttling only).
+- Deploys run from an administrator's machine, not from CI with short-lived
+  credentials.
+- A legal and regulatory review (DPDP Act, CDSCO guidance) and an
+  independent penetration test have not been done.

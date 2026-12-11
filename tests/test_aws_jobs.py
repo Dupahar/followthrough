@@ -82,3 +82,13 @@ def test_seed_demo_job_runs_once(session):
     first = _run_job(session, "seed_demo", {"logins": {"doctor": "demo-doctor"}, "people": 5})
     assert first["created"] and svc.staff_by_login(session, "demo-doctor") is not None
     assert _run_job(session, "seed_demo", {})["created"] is False
+
+
+def test_duplicate_ai_result_is_idempotent(session):
+    """S3 can deliver an upload event twice; the second result must not fail the study."""
+    study = _study(session)
+    event = {"study_id": study.id, "image_key": study.image_uri, "summary": SUMMARY, "heatmap_key": None}
+    first = _run_job(session, "ai_result", event)
+    second = _run_job(session, "ai_result", event)
+    assert first == second and first["case_id"] is not None
+    assert study.status == "read" and study.error is None

@@ -218,6 +218,24 @@ def main() -> None:
         f"dashboard: {funnel['screened']} screened, {funnel['reached']['flagged']} flagged, "
         f"{funnel['reached']['treatment_started']} started treatment"
     )
+
+    # Calibration analyses data without saving anything. Synthetic, deterministic rows.
+    rows = ["score,label,age,prior_tb"]
+    for i in range(400):
+        positive = i % 8 == 0
+        score = (0.55 + (i % 40) / 100) if positive else (0.05 + (i % 50) / 100)
+        rows.append(f"{score:.2f},{int(positive)},{20 + i % 70},{int(i % 11 == 0)}")
+    report = api(doc, "/thresholds/calibrate", {"source": "smoke-test-reader", "csv": "\n".join(rows)})
+    chosen = report["all"]["recommended"]
+    check(chosen and chosen["sensitivity"] >= 0.9, f"calibration did not recommend a threshold: {report['warnings']}")
+    check(
+        not any(t["source"] == "smoke-test-reader" for t in api(doc, "/thresholds")),
+        "calibration must not save a threshold",
+    )
+    step(
+        f"calibration: {report['all']['n']} rows, AUC {report['all']['auc']}, threshold {chosen['threshold']} "
+        f"gives sensitivity {chosen['sensitivity']:.0%} and specificity {chosen['specificity']:.0%}; nothing saved"
+    )
     print(f"\nAll checks passed in {time.time() - t0:.0f}s against {SITE}")
 
 

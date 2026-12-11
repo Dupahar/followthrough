@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "followthrough"
-version = "0.3.0"
+dynamic = ["version"]
 description = "Follow-through for people flagged by screening: from an AI flag to a confirmatory test and treatment."
 readme = "README.md"
 license = "MIT"
@@ -42,15 +42,27 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.dynamic]
+version = { attr = "followthrough.__version__" }
+
 [tool.setuptools.package-data]
 followthrough = ["*.pem", "migrations/script.py.mako"]
 
 # ---------------------------------------------------------------- tests
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--strict-markers"
-markers = ["model: needs the exported ONNX model in build/model"]
-filterwarnings = ["error", "ignore:There is no current event loop:DeprecationWarning"]
+# Browser tests run in their own session (pytest -m e2e tests/e2e): Playwright keeps an event loop running.
+addopts = "--strict-markers -m 'not e2e'"
+markers = [
+    "model: needs the exported ONNX model in build/model",
+    "e2e: browser tests with Playwright (pip install -e .[e2e]; playwright install chromium)",
+]
+filterwarnings = [
+    "error",
+    "ignore:There is no current event loop:DeprecationWarning",
+    # pytest-base-url (pulled in by pytest-playwright) still uses an instance-method session fixture.
+    "ignore:Session-scoped fixtures defined as instance methods:pytest.PytestRemovedIn10Warning",
+]
 
 [tool.coverage.run]
 source = ["followthrough"]
@@ -83,7 +95,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106", "PLW0108", "PT011", "PT017", "PT018"]
+"tests/**" = ["S101", "S105", "S106", "S311", "PLW0108", "PT011", "PT017", "PT018"]
 "tools/**" = ["S603", "S607", "S310", "T201"]
 "src/followthrough/demo.py" = ["S311"]  # synthetic data, not security
 

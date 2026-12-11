@@ -34,6 +34,9 @@ flowchart LR
     end
 
     sched[EventBridge<br/>every 3 hours]
+    dlq[(SQS: failed reads)]
+    ops[CloudWatch alarms,<br/>dashboard, X-Ray]
+    sns[SNS: alarm topic]
 
     user --> cf
     cf -- "/*" --> site
@@ -46,6 +49,8 @@ flowchart LR
     reader -- heatmap --> images
     reader -- result --> apifn
     sched -- escalate --> apifn
+    reader -. after retry .-> dlq
+    ops --> sns
 ```
 
 ## Request paths
@@ -96,6 +101,19 @@ deadline. The job is idempotent.
 | **ONNX Runtime** instead of PyTorch | The model package is 153 MB instead of over 1 GB, fits a zip Lambda, and starts quickly. No GPU needed. |
 | **Direct browser-to-S3 uploads** | Image bytes never pass through the API; signed forms enforce type, size and key. |
 | Plain JavaScript front end | No build step, nothing to keep patched beyond the browser. |
+
+## Operations
+
+| Signal | Where |
+|---|---|
+| Logs | JSON from both functions; one line per API request with `request_id`, route, status and duration (no bodies) |
+| Access logs | API Gateway, one JSON line per request with user, IP, status and latency |
+| Tracing | X-Ray on both functions; every response carries `X-Request-ID` |
+| Alarms | API errors, API 5xx, throttling, reader errors, failed reads; all notify one SNS topic |
+| Dashboard | Requests, errors, latency p50/p95, reader duration, database capacity, failed reads |
+| Recovery | Aurora backups for 14 days with deletion protection; images versioned for 30 days; failed reads kept 14 days for replay |
+
+See the [runbook](runbook.md) for what to do when an alarm fires.
 
 ## Scaling
 

@@ -12,7 +12,9 @@ Every query is limited to the signed-in staff member's own site.
 
 import logging
 import secrets
-from collections.abc import AsyncIterator, Iterator
+import time
+import uuid
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Annotated, Any
@@ -24,7 +26,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Engine, or_, select
 from sqlalchemy.orm import Session
 
-from followthrough import messages
+from followthrough import __version__, calibration, messages
 from followthrough import services as svc
 from followthrough.config import Settings
 from followthrough.config import settings as default_settings
@@ -40,6 +42,7 @@ from followthrough.models import (
     Staff,
     Study,
     ThresholdVersion,
+    utcnow,
 )
 from followthrough.storage import ALLOWED_TYPES, MAX_UPLOAD_BYTES, LocalStorage, Storage, make_storage
 from followthrough.workflow import CLINICIAN_ACTIONS, CaseState, InvalidTransition, Role, allowed_actions
@@ -72,6 +75,12 @@ class ThresholdIn(BaseModel):
     age_60_plus: float | None = Field(default=None, ge=0, le=1)
     prior_tb: float | None = Field(default=None, ge=0, le=1)
     note: str | None = None
+
+
+class CalibrationIn(BaseModel):
+    source: str = Field(min_length=1, max_length=100)
+    csv: str = Field(min_length=1, max_length=5_000_000)
+    min_sensitivity: float = Field(default=calibration.WHO_MIN_SENSITIVITY, ge=0.5, lt=1)
 
 
 class PersonIn(BaseModel):
@@ -263,7 +272,11 @@ def create_app(cfg: Settings | None = None, *, engine: Engine | None = None, rea
         engine.dispose()
 
     app = FastAPI(
-        title="Followthrough", version="0.2.0", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json"
+        title="Followthrough",
+        version=__version__,
+        lifespan=lifespan,
+        docs_url="/api/docs",
+        openapi_url="/api/openapi.json",
     )
     app.state.session_factory = session_factory
     app.state.engine = engine
@@ -309,6 +322,31 @@ def create_app(cfg: Settings | None = None, *, engine: Engine | None = None, rea
             return JSONResponse(status_code=_status, content={"detail": str(exc)})
 
         app.add_exception_handler(exc_type, handler)
+
+    @app.middleware("http")
+    async def request_log(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        """One structured log line per request, with no request body or patient data."""
+        event = request.scope.get("aws.event") or {}
+        request_id = event.get("requestContext", {}).get("requestId") or uuid.uuid4().hex
+        started = time.perf_counter()
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            response.headers["X-Request-ID"] = request_id
+            return response
+        finally:
+            route = request.scope.get("route")
+            log.info(
+                "request",
+                extra={
+                    "request_id": request_id,
+                    "method": request.method,
+                    "route": getattr(route, "path", request.url.path),
+                    "status": status,
+                    "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+                },
+            )
 
     api = APIRouter(prefix="/api")
     Me = Annotated[Staff, Depends(current_staff)]
@@ -360,6 +398,26 @@ def create_app(cfg: Settings | None = None, *, engine: Engine | None = None, rea
             )
             seen.add(v.source)
         return out
+
+    @api.post("/thresholds/calibrate")
+    def calibrate_threshold(body: CalibrationIn, staff: Me) -> dict:
+        """Analyse local validation data. Nothing is saved; the officer reviews and saves a version."""
+        require_role(staff, Role.DOCTOR, Role.SUPERVISOR, Role.PROGRAMME_OFFICER)
+        try:
+            rows = calibration.parse_csv(body.csv)
+            report = calibration.calibrate(rows, min_sensitivity=body.min_sensitivity)
+            rule = calibration.suggested_rule(report)
+        except calibration.CalibrationError as exc:
+            raise svc.ValidationError(str(exc)) from None
+        chosen = report["all"]["recommended"]
+        sens_lo, sens_hi = chosen["sensitivity_ci"]
+        spec_lo, spec_hi = chosen["specificity_ci"]
+        note = (
+            f"Calibrated on {report['all']['n']} people ({report['all']['positives']} confirmed positive), "
+            f"{utcnow():%Y-%m-%d}: sensitivity {chosen['sensitivity']:.0%} (95% CI {sens_lo:.0%}-{sens_hi:.0%}), "
+            f"specificity {chosen['specificity']:.0%} (95% CI {spec_lo:.0%}-{spec_hi:.0%}) at {chosen['threshold']}."
+        )
+        return {"source": body.source, **report, "suggested": {**rule, "note": note}}
 
     @api.post("/thresholds", status_code=201)
     def set_threshold(body: ThresholdIn, staff: Me, s: Db) -> dict:

@@ -394,6 +394,10 @@ def record_reader_output(
     study = get(s, Study, study_id)
     if study.image_uri != image_key:
         raise Conflict(f"image {image_key!r} is not the current upload for study {study_id}")
+    # S3 delivers events at least once and failed reads can be replayed, so a
+    # second result for an image that already has one returns the same case.
+    if s.scalars(select(AIResult).where(AIResult.study_id == study_id)).first() is not None:
+        return s.scalars(select(Case).where(Case.study_id == study_id)).first()
     details = {k: summary.get(k) for k in ("top_finding", "findings", "quality_reasons") if summary.get(k) is not None}
     try:
         # ingest_ai_result validates everything before it writes, so a
