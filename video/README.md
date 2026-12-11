@@ -8,6 +8,7 @@ and companies of up to 3 people; larger companies need a licence).
 |---|---|---|
 | Launch | 0:54 | `npm run render` |
 | Walkthrough | 3:00 | `npm run render:demo` |
+| Agent page demo | 1:37 | `python video/agent-demo/record.py` (records the live page in a browser; needs Playwright and ffmpeg) |
 | Narrated versions | same | `npx remotion render src/index.ts LaunchNarrated out/launch-narrated.mp4` (or `DemoNarrated`) |
 
 - `npm install`, then `npm run studio` for a live preview.

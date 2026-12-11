@@ -53,6 +53,8 @@
 <img src="docs/assets/storyboard.png" alt="Storyboard of the Followthrough launch video, one frame every 6 seconds" width="100%"/>
 </details>
 
+**[▶ Agent page demo](https://dupahar.github.io/followthrough/docs/launch-video/Followthrough_Agent_Page_Demo.mp4)** (97 s): the [public page for AI agents](https://d23j1qtcejejv0.cloudfront.net/agents.html) running in a browser
+
 <sub>Both videos are built in code from the real app ([`video/`](video/)); the narration is a synthetic voice.</sub>
 
 ## 🩺 What it does

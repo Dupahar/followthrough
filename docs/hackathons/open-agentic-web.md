@@ -1,6 +1,6 @@
 # Open Agentic Web: Followthrough for AI agents
 
-**Status:** a public agent page, a read-only MCP server and `llms.txt` are built and tested. The page goes live at `https://d23j1qtcejejv0.cloudfront.net/agents.html` with the next deploy.
+**Status:** a public agent page, a read-only MCP server and `llms.txt` are built and tested, and the page is live: https://d23j1qtcejejv0.cloudfront.net/agents.html. A demo video is recorded.
 
 **The event** is Cognizant's Open Agentic Web Challenge on Devpost (https://cognizant-agenticweb.devpost.com/), closing 11 January 2027 (a search result quoting the Devpost page gives 8:00 am PST). From the official announcements: entries are "publicly accessible, interconnected agentic websites" or the technologies and standards behind them; **no particular protocol is required**; it is open worldwide; the prize fund is $13,000. A search result quoting Devpost says the video must be under two minutes and show the project running in a browser. The Devpost rules page itself could not be read automatically: **read it while signed in** for the newness rule, team rules and the exact deliverables.
 
@@ -41,4 +41,5 @@ Aggregate, privacy-reviewed statistics from real pilots; registration in agent d
 - [ ] Read the Devpost rules while signed in: whether work begun on 10 Dec 2026 is allowed, team rules, and the exact deliverables.
 - [ ] Optional: "interconnected" is part of the brief. Consider registering the page in an agent index (the announcements mention MIT NANDA's index and Cognizant's Neuro SAN as starting points, neither required).
 - [ ] Optional: deploy the MCP server publicly (`mcp_server.handler` behind a Lambda function URL with a low reserved concurrency).
-- [ ] Record a video under two minutes showing the page in a browser, ideally with an agent using the tools; submit.
+- [x] A demo video is recorded: [`docs/launch-video/Followthrough_Agent_Page_Demo.mp4`](../launch-video/Followthrough_Agent_Page_Demo.mp4) (97 seconds, the live page in a real browser, captions and a synthetic voice). Re-record it with `video/agent-demo/record.py`, or replace it with your own, ideally showing an agent using the tools.
+- [ ] Upload the video where Devpost accepts it (YouTube or Vimeo) and submit.

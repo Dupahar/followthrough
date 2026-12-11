@@ -1,0 +1,13 @@
+[
+ {"id": "intro", "say": "This is Followthrough for agents. A public page, on the open web, where people and A I agents can ask how a screening follow-up works. No sign-in, and no patient data.", "caption": "Followthrough for agents: a public page for people and AI agents. No sign-in, no patient data."},
+ {"id": "triage", "say": "First tool: explain a triage decision. An A I reader scored this X-ray zero point five. The clinic's threshold is zero point six, but the person is sixty-four, and older people get a lower threshold. So the case is flagged, and the page says why.", "caption": "Tool 1 · Explain a triage decision: score 0.5, aged 64, so the lower threshold applies. Flagged, with the reason."},
+ {"id": "young", "say": "Change the age to thirty, and the same score is routine.", "caption": "Same score, aged 30: routine."},
+ {"id": "json", "say": "An agent gets the same answer as structured data.", "caption": "The same answer, as structured data for an agent."},
+ {"id": "message", "say": "Second tool: check a patient message. Anyone can read a phone screen. This reminder would reveal a diagnosis, so it is not safe to send.", "caption": "Tool 2 · Check a patient message: this one would reveal a diagnosis."},
+ {"id": "safe", "say": "This one names nothing, and passes.", "caption": "A reminder that gives nothing away passes."},
+ {"id": "summary", "say": "Third tool: where do people drop off? These numbers are synthetic. The funnel runs from flagged to treatment started, and the largest drop is named.", "caption": "Tool 3 · Where do people drop off? Synthetic numbers, flag to treatment, largest drop named."},
+ {"id": "site", "say": "An agent can ask about one clinic.", "caption": "One clinic at a time."},
+ {"id": "workflow", "say": "Fourth tool: the workflow. Every step has an owner and a deadline, and missed deadlines go up the chain.", "caption": "Tool 4 · The workflow: an owner and a deadline at every step."},
+ {"id": "agents", "say": "For agents, the tools are registered in browsers that support page tools, published as one data file, and served over the Model Context Protocol. Everything runs in the browser. The page never calls the Followthrough A P I.", "caption": "For agents: page tools (WebMCP), one JSON file, and an MCP server. The page never calls the API."},
+ {"id": "end", "say": "Followthrough. Open source, read-only, and built so nobody is lost in between.", "caption": "Followthrough · open source · github.com/Dupahar/followthrough"}
+]
