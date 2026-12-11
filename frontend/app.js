@@ -223,7 +223,7 @@ route(/^#\/screen$/, async (v) => {
    </div>
    <div class="card"><h2>2. Upload the X-ray</h2>
      <p id="chosen" class="muted">No person selected.</p>
-     <label>View<select id="view"><option>PA</option><option>AP</option><option>LATERAL</option></select></label>
+     <label>View<select id="xrayView"><option>PA</option><option>AP</option><option>LATERAL</option></select></label>
      <label>Image (PNG or JPEG, up to 20 MB)<input type="file" id="file" accept="image/png,image/jpeg"></label>
      <button class="primary" id="upload" disabled>Upload and read</button>
      <div id="progress"></div></div></div>`;
@@ -249,7 +249,7 @@ route(/^#\/screen$/, async (v) => {
     const prog = $("#progress"); $("#upload").disabled = true;
     try {
       prog.innerHTML = `<p class="muted">Creating study…</p>`;
-      const study = await api("/studies", { body: { person_id: person.id, view: $("#view").value } });
+      const study = await api("/studies", { body: { person_id: person.id, view: $("#xrayView").value } });
       const form = await api(`/studies/${study.id}/upload`, { body: { content_type: file.type } });
       prog.innerHTML = `<p class="muted">Uploading…</p>`;
       const fd = new FormData();

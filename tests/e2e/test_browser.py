@@ -18,12 +18,14 @@ import pytest
 pytest.importorskip("playwright")
 import uvicorn
 from playwright.sync_api import Page, expect
+from sqlalchemy import select
 
 from followthrough import demo
 from followthrough import services as svc
 from followthrough.api import create_app
 from followthrough.config import Settings
 from followthrough.db import make_engine
+from followthrough.models import Person, Study
 
 pytestmark = pytest.mark.e2e
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
@@ -160,6 +162,45 @@ def test_bad_calibration_data_shows_the_line(page: Page, server: Server, errors:
     page.get_by_role("button", name="Analyse").click()
     expect(page.locator("#calOut .error")).to_contain_text("line 3")
     assert errors == []
+
+
+def test_doctor_uploads_an_xray(page: Page, server: Server, errors: list[str], tmp_path: Path) -> None:
+    # Regression: the view picker once shared its id with the page container,
+    # so every upload from the web app was refused with "Field required".
+    image = tmp_path / "xray.png"
+    image.write_bytes(_tiny_png())
+    sign_in_as(page, server, "doctor")
+    page.get_by_role("link", name="New screening").click()
+    page.locator("details summary").first.click()
+    page.locator("#ref").fill("UP-1")
+    page.locator("#pname").fill("Upload Test")
+    page.locator("#register").click()
+    expect(page.locator("#chosen")).to_contain_text("Upload Test")
+    page.locator("#xrayView").select_option("AP")
+    page.locator("#file").set_input_files(str(image))
+    page.locator("#upload").click()
+    # This test server has no AI reader, so the upload arrives and is then
+    # reported as unread; the image and the chosen view are stored.
+    expect(page.locator("#progress")).to_contain_text("No AI reader configured")
+    with server.session_factory() as s:  # type: ignore[operator]
+        person = s.scalars(select(Person).where(Person.external_ref == "UP-1")).one()
+        study = s.scalars(select(Study).where(Study.person_id == person.id)).one()
+        assert study.view == "AP" and study.image_uri
+    assert errors == []
+
+
+def _tiny_png() -> bytes:
+    """A valid 1x1 greyscale PNG."""
+    import struct
+    import zlib
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    header = struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(b"\x00\x80")) + chunk(b"IEND", b"")
+    )
 
 
 def test_names_are_shown_as_text_not_html(page: Page, server: Server, errors: list[str]) -> None:
