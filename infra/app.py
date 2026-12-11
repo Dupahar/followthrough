@@ -32,6 +32,8 @@ if github_repo:
         github_repo=github_repo,
         app_stack_name="Followthrough",
         provider_arn=app.node.try_get_context("github_oidc_provider_arn"),
+        github_owner_id=app.node.try_get_context("github_owner_id"),
+        github_repo_id=app.node.try_get_context("github_repo_id"),
         env=env,
         description="Followthrough: GitHub Actions deploy role (OIDC, production environment only)",
     )

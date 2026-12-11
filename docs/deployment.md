@@ -58,11 +58,18 @@ One-time set-up:
 
    ```powershell
    cd infra
-   npx aws-cdk@2.1150.0 deploy FollowthroughDeployAccess -c github_repo=OWNER/REPO
+   npx aws-cdk@2.1150.0 deploy FollowthroughDeployAccess -c github_repo=OWNER/REPO `
+     -c github_owner_id=OWNER_ID -c github_repo_id=REPO_ID
    ```
 
-   If the account already has the GitHub OIDC provider, add
-   `-c github_oidc_provider_arn=<its ARN>`.
+   GitHub's OIDC token names the repository by its numeric IDs
+   (`repo:OWNER@OWNER_ID/REPO@REPO_ID:environment:production`), so pass them:
+   they are `owner.id` and `id` at `https://api.github.com/repos/OWNER/REPO`.
+   For this repository: `github_owner_id=175353826`, `github_repo_id=1491682705`.
+   Without them the role only trusts the older name-only subject, and
+   GitHub's sign-in fails with "Not authorized to perform
+   sts:AssumeRoleWithWebIdentity". If the account already has the GitHub
+   OIDC provider, add `-c github_oidc_provider_arn=<its ARN>`.
 2. In the repository settings, create the environment `production`, restrict
    it to the `main` branch, and add the environment **secret**
    `AWS_DEPLOY_ROLE_ARN` with the `DeployRoleArn` output. It is a secret, and

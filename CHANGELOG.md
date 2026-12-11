@@ -26,6 +26,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `tools/deploy.py` works on Linux as well as Windows.
 
 ### Fixed
+- GitHub could not sign in to AWS to deploy: GitHub's OIDC subject now
+  names the repository by its numeric owner and repository IDs, and the
+  deploy role only trusted the name-only form. The role now trusts the exact
+  ID-based subject as well (`-c github_owner_id=... -c github_repo_id=...`).
+- The web app could show the wrong page after quick navigation: an earlier,
+  slower page load could finish last and overwrite the newer one. Page loads
+  now run one at a time.
 - Deploys from GitHub failed while exporting the demo model: PyPI's Linux
   `torchvision` is a CUDA build and does not work with CPU-only torch. Torch
   and torchvision now both come from the CPU index at pinned versions, and

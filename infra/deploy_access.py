@@ -9,7 +9,14 @@ the ``production`` environment, which is restricted to the ``main`` branch
 Deployed separately and only on request:
 
     cd infra
-    npx aws-cdk@2.1150.0 deploy FollowthroughDeployAccess -c github_repo=OWNER/REPO
+    npx aws-cdk@2.1150.0 deploy FollowthroughDeployAccess -c github_repo=OWNER/REPO \
+        -c github_owner_id=OWNER_ID -c github_repo_id=REPO_ID
+
+GitHub's OIDC subject names the repository with its numeric IDs
+(``repo:OWNER@OWNER_ID/REPO@REPO_ID:environment:production``), which survive
+renames. Get them from ``https://api.github.com/repos/OWNER/REPO`` (``owner.id``
+and ``id``). Without the IDs only the older subject format
+(``repo:OWNER/REPO:environment:production``) is trusted.
 
 If the account already has the GitHub OIDC provider, pass its ARN with
 ``-c github_oidc_provider_arn=...`` so a second one is not created.
@@ -25,6 +32,19 @@ GITHUB_OIDC_HOST = "token.actions.githubusercontent.com"
 CDK_QUALIFIER = "hnb659fds"  # the CDK default bootstrap qualifier
 
 
+def oidc_subjects(github_repo: str, owner_id: str | None, repo_id: str | None) -> list[str]:
+    """Exact OIDC subjects trusted: the production environment of one repository.
+
+    GitHub now includes immutable owner and repository IDs in the subject;
+    the older name-only format is kept so either form is accepted.
+    """
+    subjects = [f"repo:{github_repo}:environment:production"]
+    if owner_id and repo_id:
+        owner, repo = github_repo.split("/", 1)
+        subjects.insert(0, f"repo:{owner}@{owner_id}/{repo}@{repo_id}:environment:production")
+    return subjects
+
+
 class DeployAccessStack(Stack):
     def __init__(
         self,
@@ -34,6 +54,8 @@ class DeployAccessStack(Stack):
         github_repo: str,
         app_stack_name: str,
         provider_arn: str | None = None,
+        github_owner_id: str | None = None,
+        github_repo_id: str | None = None,
         **kwargs: object,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)  # type: ignore[arg-type]
@@ -54,7 +76,7 @@ class DeployAccessStack(Stack):
                 conditions={
                     "StringEquals": {
                         f"{GITHUB_OIDC_HOST}:aud": "sts.amazonaws.com",
-                        f"{GITHUB_OIDC_HOST}:sub": f"repo:{github_repo}:environment:production",
+                        f"{GITHUB_OIDC_HOST}:sub": oidc_subjects(github_repo, github_owner_id, github_repo_id),
                     }
                 },
             ),

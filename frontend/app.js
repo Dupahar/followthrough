@@ -548,7 +548,15 @@ function signInPage(v) {
   $("#signin").onclick = login;
 }
 
-async function render(fromNav) {
+// Page loads run one at a time, so a slow earlier page can never overwrite
+// the page the user navigated to last (each load reads the current hash).
+let renderQueue = Promise.resolve();
+function render(fromNav) {
+  renderQueue = renderQueue.then(() => renderNow(fromNav), () => renderNow(fromNav));
+  return renderQueue;
+}
+
+async function renderNow(fromNav) {
   const v = $("#view");
   const hash = location.hash || "#/";
   const path = hash.split("?")[0];
