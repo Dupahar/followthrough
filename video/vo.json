@@ -1,0 +1,31 @@
+{
+ "demo": [
+  "A I can flag T B on an X-ray in seconds. But that is only the first step.",
+  "In one programme in Bihar, fifty-six percent of people with suspected T B never got the next test. Nobody owned the next step, there was no deadline, and nobody noticed.",
+  "Reading the X-ray is being solved. What happens after the flag is not.",
+  "This is Followthrough. Nobody lost in between.",
+  "Every flagged person gets a named owner and a deadline at every step, from the upload to the start of treatment. If a deadline is missed, the case goes up the chain until someone acts.",
+  "A radiographer finds the person and uploads the film. The A I reads it in under a minute, and unusable images are sent back for a re-take.",
+  "Each site sets its own threshold for each A I reader, with lower thresholds for older people and people treated before, whom A I misses more often.",
+  "The doctor decides. The A I result stays hidden until the doctor opens it, and that choice is recorded. Then they see the score, the threshold, and where the A I looked. Disagreeing needs a reason.",
+  "Once referred, the case belongs to a health worker, with a date. A tracker shows how far the person has got, and one tap records the next step.",
+  "A missed deadline goes to the supervisor, then to the programme officer as lost. And a lost case can be reopened exactly where it stopped.",
+  "Health workers use it on their phones. Reminders go out in English and Hindi, and they never name the disease, the test, or a result.",
+  "The programme officer sees where people drop off, and who is past deadline right now.",
+  "Thresholds come from the site's own validation data, with confidence intervals, checked against the W H O targets.",
+  "It runs serverless on A W S in Mumbai, with a private database, a full audit trail, and automatic, tested deploys. It is open source.",
+  "Next: service-desk tickets for every case, voice reminders, and a first pilot.",
+  "Followthrough. Nobody lost in between."
+ ],
+ "launch": [
+  "A I can flag an X-ray in seconds.",
+  "In one programme, fifty-six percent never got the next test.",
+  "This is Followthrough.",
+  "The doctor reads first. The A I result stays hidden until opened.",
+  "Every step has an owner and a deadline.",
+  "On phones, messages never name the disease.",
+  "The programme sees exactly where people drop off.",
+  "Thresholds are set on each site's own data.",
+  "Followthrough. From flag to treatment."
+ ]
+}

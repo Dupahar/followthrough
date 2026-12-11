@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Voice agent (`integrations/voice-agent`): a Twilio ConversationRelay and
+  Claude phone agent that books a follow-up without naming the disease.
+  Every sentence passes the stigma filter before it is spoken, bookings are
+  only accepted for offered slots, and no name or number is stored.
+- Read-only MCP server for other AI agents (`integrations/agent-api`), on
+  rules and synthetic data only, and `llms.txt` on the site.
+- Launch and walkthrough videos (`docs/launch-video`, built in `video/`), a
+  banner and a pipeline graphic; the README is restyled around them.
 - Jira Service Management integration (`integrations/jira-forge`, a Forge
   app): every follow-up case becomes one request with its step, owner and
   due date, updated as the case moves and resolved when it closes, plus a

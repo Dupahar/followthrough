@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 430" role="img" aria-label="Followthrough pipeline: upload an X-ray, AI read against the site's threshold, doctor's read, referral to a health worker, sample collected, confirmed, treatment started. Missed deadlines escalate to a supervisor and then the programme officer, and lost cases can be reopened.">
+  <rect width="1280" height="430" rx="20" fill="#f4f6f9"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" text-anchor="middle">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l10 5-10 5z" fill="#1b64be"/></marker>
+      <marker id="arrowr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l10 5-10 5z" fill="#c42f30"/></marker>
+    </defs>
+    <!-- main path -->
+    <g stroke="#1b64be" stroke-width="3" fill="none" marker-end="url(#arrow)">
+      <path d="M186 110H214"/><path d="M362 110H390"/><path d="M538 110H566"/><path d="M714 110H742"/><path d="M890 110H918"/><path d="M1066 110H1094"/>
+    </g>
+    <g font-size="16" font-weight="700" fill="#141a26">
+      <g><rect x="40" y="70" width="146" height="80" rx="14" fill="#fff" stroke="#cfd5df" stroke-width="2"/><text x="113" y="106">Upload X-ray</text><text x="113" y="130" font-size="13" font-weight="500" fill="#5b6578">Radiographer</text></g>
+      <g><rect x="216" y="70" width="146" height="80" rx="14" fill="#e9f1fc" stroke="#1b64be" stroke-width="2"/><text x="289" y="106">AI read</text><text x="289" y="130" font-size="13" font-weight="500" fill="#0f4a96">Site threshold</text></g>
+      <g><rect x="392" y="70" width="146" height="80" rx="14" fill="#fff" stroke="#cfd5df" stroke-width="2"/><text x="465" y="106">Doctor's read</text><text x="465" y="130" font-size="13" font-weight="500" fill="#5b6578">AI hidden first</text></g>
+      <g><rect x="568" y="70" width="146" height="80" rx="14" fill="#fff" stroke="#cfd5df" stroke-width="2"/><text x="641" y="106">Referred</text><text x="641" y="130" font-size="13" font-weight="500" fill="#5b6578">Health worker</text></g>
+      <g><rect x="744" y="70" width="146" height="80" rx="14" fill="#fff" stroke="#cfd5df" stroke-width="2"/><text x="817" y="106">Sample collected</text><text x="817" y="130" font-size="13" font-weight="500" fill="#5b6578">Health worker</text></g>
+      <g><rect x="920" y="70" width="146" height="80" rx="14" fill="#fff" stroke="#cfd5df" stroke-width="2"/><text x="993" y="106">Confirmed</text><text x="993" y="130" font-size="13" font-weight="500" fill="#5b6578">Health worker</text></g>
+      <g><rect x="1096" y="70" width="146" height="80" rx="14" fill="#e6f5e9" stroke="#11712a" stroke-width="2"/><text x="1169" y="106" fill="#11712a">Treatment</text><text x="1169" y="130" font-size="13" font-weight="500" fill="#11712a">started</text></g>
+    </g>
+    <!-- side exits from the AI read and the doctor's read -->
+    <g font-size="13" fill="#5b6578">
+      <path d="M289 150V200" stroke="#9aa3b2" stroke-width="2" fill="none"/><text x="289" y="220">Below threshold: routine</text><text x="289" y="238">Poor image: re-take</text>
+      <path d="M465 150V200" stroke="#9aa3b2" stroke-width="2" fill="none"/><text x="465" y="220">Disagrees (with a reason):</text><text x="465" y="238">closed</text>
+    </g>
+    <!-- escalation loop -->
+    <g stroke="#c42f30" stroke-width="2.5" fill="none" stroke-dasharray="7 6">
+      <path d="M641 150V300"/><path d="M817 150V300"/><path d="M993 150V300" />
+      <path d="M641 300H993"/>
+    </g>
+    <path d="M817 300V326" stroke="#c42f30" stroke-width="2.5" fill="none" marker-end="url(#arrowr)"/>
+    <text x="905" y="282" font-size="13" font-weight="700" fill="#c42f30">deadline missed</text>
+    <g font-size="15" font-weight="700">
+      <rect x="560" y="330" width="514" height="62" rx="14" fill="#fdeceb" stroke="#c42f30" stroke-width="2"/>
+      <text x="817" y="357" fill="#c42f30">Escalated to the supervisor, then to the programme officer as lost</text>
+      <text x="817" y="379" font-size="13" font-weight="500" fill="#7a2b2b">A lost case is reopened exactly where it stopped</text>
+    </g>
+    <text x="40" y="44" font-size="18" font-weight="800" fill="#141a26" text-anchor="start">A named owner and a deadline at every step</text>
+  </g>
+</svg>

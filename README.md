@@ -1,32 +1,80 @@
 <div align="center">
 
-# Followthrough
+<img src="docs/assets/banner.svg" alt="Followthrough" width="100%"/>
 
-**From an AI flag on a chest X-ray to a confirmed diagnosis and treatment, with nobody lost in between.**
+<br/>
 
-[![Live demo](https://img.shields.io/badge/live%20demo-ap--south--1-2ea44f?logo=amazonaws&logoColor=white)](https://d23j1qtcejejv0.cloudfront.net/)
+**An AI flags a chest X-ray in seconds. Followthrough makes sure the person reaches the test and the treatment.**
+
+<br/>
+
+[![Live demo](https://img.shields.io/badge/Live_demo-AWS_Mumbai-1b64be?style=for-the-badge&logo=amazonwebservices&logoColor=white)](https://d23j1qtcejejv0.cloudfront.net/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-1b64be?style=for-the-badge)](LICENSE)
+![Python](https://img.shields.io/badge/Python-3.13-141a26?style=for-the-badge&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-141a26?style=for-the-badge&logo=fastapi&logoColor=2dd4bf)
+![AWS Lambda](https://img.shields.io/badge/AWS_Serverless-141a26?style=for-the-badge&logo=awslambda&logoColor=ff9900)
+![PyTorch](https://img.shields.io/badge/PyTorch-141a26?style=for-the-badge&logo=pytorch&logoColor=ee4c2c)
+
 [![CI](https://github.com/Dupahar/followthrough/actions/workflows/ci.yml/badge.svg)](https://github.com/Dupahar/followthrough/actions/workflows/ci.yml)
 [![Deploy](https://github.com/Dupahar/followthrough/actions/workflows/deploy.yml/badge.svg)](https://github.com/Dupahar/followthrough/actions/workflows/deploy.yml)
 [![CodeQL](https://github.com/Dupahar/followthrough/actions/workflows/codeql.yml/badge.svg)](https://github.com/Dupahar/followthrough/actions/workflows/codeql.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)
-![AWS serverless](https://img.shields.io/badge/AWS-serverless-FF9900)
 
-**[Live demo](https://d23j1qtcejejv0.cloudfront.net/)** ·
-[Screenshots](#screenshots) ·
-[How it works](#how-it-works) ·
-[CI/CD](#cicd) ·
-[Roadmap](#roadmap) ·
-[Docs](#documentation)
-
-<img src="docs/images/doctor-read.png" alt="A doctor's view of a flagged chest X-ray: the image, the AI score against the site's threshold, and a heatmap of the areas that drove the score" width="820">
+[Video](#-launch-video) ·
+[What it does](#-what-it-does) ·
+[Features](#-features) ·
+[Screenshots](#%EF%B8%8F-screenshots) ·
+[How it works](#-how-it-works) ·
+[Quick start](#-quick-start) ·
+[The model](#-the-model) ·
+[Integrations](#-integrations) ·
+[Roadmap](#%EF%B8%8F-roadmap)
 
 </div>
 
-> **Prototype.** Decision support only, not for clinical use. Use synthetic or
-> public data only.
+---
 
-## Live deployment
+## 🎬 Launch video
+
+<div align="center">
+
+<a href="https://dupahar.github.io/followthrough/docs/launch-video/Followthrough_Launch_Video.mp4">
+  <img src="docs/assets/launch-teaser.gif" alt="Followthrough launch video teaser" width="88%"/>
+</a>
+
+**[▶ Watch the launch video](https://dupahar.github.io/followthrough/docs/launch-video/Followthrough_Launch_Video.mp4)** · 54 s · 1080p · [download](docs/launch-video/Followthrough_Launch_Video.mp4)
+&nbsp;|&nbsp;
+**[▶ 3-minute walkthrough](https://dupahar.github.io/followthrough/docs/launch-video/Followthrough_Walkthrough_3min.mp4)** · [download](docs/launch-video/Followthrough_Walkthrough_3min.mp4)
+
+</div>
+
+<details>
+<summary><b>🎞️ The video at a glance</b></summary>
+<br/>
+<img src="docs/assets/storyboard.png" alt="Storyboard of the Followthrough launch video, one frame every 6 seconds" width="100%"/>
+</details>
+
+<sub>Both videos are built in code from the real app ([`video/`](video/)); the narration is a synthetic voice.</sub>
+
+## 🩺 What it does
+
+AI can now read chest X-rays for signs of tuberculosis in seconds, and India's TB programme already uses AI X-ray
+reading in its screening campaigns. But a flag is only the first step. The person still needs a doctor's review, a
+confirmatory test and the start of treatment, and that is where people are lost: in one Bihar programme,
+**56% of people with presumptive TB never got the next test**. Nobody owned the next step, deadlines slipped, and
+nobody noticed.
+
+Followthrough is the workflow around any AI reader. Every flagged person gets a **named owner and a deadline at every
+step**, until they start treatment or their case is closed for a recorded reason.
+
+<div align="center">
+  <img src="docs/images/doctor-read.png" alt="A doctor's view of a flagged chest X-ray: the image, the AI score against the site's threshold, and a heatmap of the areas that drove the score" width="92%"/>
+  <br/><sub><i>The doctor's read: the X-ray, the AI score against the site's threshold, and where the AI looked.</i></sub>
+</div>
+
+> [!IMPORTANT]
+> **Prototype.** Decision support only, not for clinical use, and not a medical device. Use synthetic or public data only.
+
+### 🌐 Live deployment
 
 | | |
 |---|---|
@@ -35,77 +83,123 @@
 | **Region** | AWS Mumbai (`ap-south-1`) |
 | **Releases** | Every push to `main` that passes CI is deployed automatically ([Deploy workflow](https://github.com/Dupahar/followthrough/actions/workflows/deploy.yml)) |
 
-Sign-in is through Amazon Cognito. Demo accounts (doctor, health worker,
-programme officer, all with synthetic data) are shared on request: open an
-issue or contact the maintainers. Or run it locally in two minutes with no
-account at all (see [Quick start](#quick-start-local)).
+Sign-in is through Amazon Cognito. Demo accounts (doctor, health worker, programme officer, all with synthetic data)
+are shared on request: open an issue. Or run it locally in two minutes with no account (see
+[Quick start](#-quick-start)).
 
-## The problem
-
-AI can now read chest X-rays for signs of tuberculosis in seconds, and India's
-TB programme already uses AI X-ray reading in its screening campaigns. But a flag on an
-X-ray is only the first step. The person still needs a doctor's review, a
-confirmatory test and the start of treatment, and that is where people are
-lost: in one Bihar programme, **56% of people with presumptive TB never got
-the next test**. Nobody owned the next step, deadlines slipped, and nobody
-noticed.
-
-## What Followthrough does
-
-Followthrough is the workflow around any AI reader. Every flagged person gets
-a **named owner and a deadline at every step**, until they start treatment or
-their case is closed for a recorded reason.
-
-| | |
-|---|---|
-| **Upload and read** | A radiographer uploads the X-ray; an AI reader scores it, checks image quality and shows where it looked. Any partner reader can plug in. |
-| **Site-calibrated triage** | Each site calibrates a threshold per AI reader on its own validation data (sensitivity and specificity with 95% confidence intervals against the WHO targets) and saves it as a versioned rule, with lower thresholds for people aged 60+ or previously treated for TB, whom AI under-detects. |
-| **The doctor decides** | The AI result stays hidden until the doctor opens it, and the read records whether they did. Disagreeing needs a reason. |
-| **Owners, deadlines, escalation** | Missed deadlines go to a supervisor, then to the programme officer as "lost", and lost cases can be reopened where they stopped. |
-| **Stigma-safe messages** | Reminders never name the disease, the test or a result, checked on every message. |
-| **Audit trail and dashboard** | Every change is logged; the dashboard shows how many people reach each step. |
-
-## Screenshots
+## ✨ Features
 
 <table>
-  <tr>
-    <td width="50%"><img src="docs/images/dashboard.png" alt="Follow-through dashboard: how many flagged people reached each step"><br><sub><b>Programme officer:</b> how many flagged people reached each step, where cases are now and how closed cases ended.</sub></td>
-    <td width="50%"><img src="docs/images/calibration.png" alt="Threshold calibration with an ROC curve and sensitivity and specificity with 95% confidence intervals"><br><sub><b>Site calibration:</b> ROC curve, sensitivity and specificity with 95% CIs per group, checked against the WHO targets.</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/doctor-read.png" alt="Doctor's read with the X-ray, AI score and heatmap"><br><sub><b>Doctor:</b> the AI result stays hidden until opened; agreeing refers the person, disagreeing needs a reason.</sub></td>
-    <td width="50%"><img src="docs/images/health-worker-case.png" alt="Health worker's case page with a progress tracker, next steps, stigma-safe message templates and history"><br><sub><b>Health worker:</b> a tracker shows how far the person has got; one tap records the next step; messages never name the disease.</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><img src="docs/images/phone-tasks.png" alt="The health worker's task list on a phone, as stacked cards with deadlines" width="260"></td>
-    <td width="50%"><b>Built for phones.</b><br><sub>Health workers in the field use phones, so every page works at phone width: lists become cards, deadlines show "Due in 24 h" or "Overdue by 2 d", and buttons are large enough to tap. The app is keyboard- and screen-reader-friendly, with no build step and no third-party scripts.</sub></td>
-  </tr>
+<tr>
+<td width="33%" valign="top">
+
+### 🩻 Upload and read
+A radiographer uploads the film; an AI reader scores it in under a minute, checks image quality and shows where it
+looked. **Any partner reader can plug in** through the API.
+
+</td>
+<td width="33%" valign="top">
+
+### 🎯 Site-calibrated triage
+Each site calibrates its own threshold per reader, with 95% confidence intervals against the **WHO targets**, and
+lower thresholds for people aged 60+ or previously treated, whom AI under-detects.
+
+</td>
+<td width="33%" valign="top">
+
+### 👩‍⚕️ The doctor decides
+The AI result **stays hidden until the doctor opens it**, and the read records whether they did. Disagreeing needs a
+reason.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### ⏱️ Owners and deadlines
+Every step has a name and a date. Missed deadlines go to a supervisor, then to the programme officer as **lost**, and
+lost cases reopen exactly where they stopped.
+
+</td>
+<td valign="top">
+
+### 🤫 Stigma-safe messages
+Reminders in English and Hindi that **never name the disease, the test or a result**, checked on every message.
+Anyone can read a phone screen.
+
+</td>
+<td valign="top">
+
+### 📊 Audit trail and dashboard
+Every read, hand-off and escalation is recorded. The dashboard shows how many people reach each step and who is past
+deadline now.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 📱 Built for phones
+Health workers use it in the field: lists become cards, deadlines read "Due in 24 h" or "Overdue by 2 d". Keyboard-
+and screen-reader-friendly.
+
+</td>
+<td valign="top">
+
+### 🎫 Jira Service Management
+Each case becomes a service-desk request with its deadline, and a **Rovo agent** summarises overdue cases, with no
+personal data in Jira.
+
+</td>
+<td valign="top">
+
+### ☁️ Runs itself
+Serverless on AWS for a few dollars a month when idle; every change that passes 160+ tests is **deployed
+automatically**.
+
+</td>
+</tr>
 </table>
 
-Screenshots come from the real app with synthetic demo data and a public
-NIH ChestX-ray14 image ([`tools/readme_screenshots.py`](tools/readme_screenshots.py)).
+## 🖼️ Screenshots
 
-## How it works
+<table>
+<tr>
+<td width="50%"><img src="docs/images/dashboard.png" alt="Follow-through dashboard"/><br/><sub><b>Dashboard</b>: how many flagged people reached each step</sub></td>
+<td width="50%"><img src="docs/images/calibration.png" alt="Threshold calibration with an ROC curve"/><br/><sub><b>Calibration</b>: ROC curve, sensitivity and specificity with 95% CIs, WHO targets</sub></td>
+</tr>
+<tr>
+<td><img src="docs/images/doctor-read.png" alt="Doctor's read with the X-ray, AI score and heatmap"/><br/><sub><b>Doctor's read</b>: AI hidden until opened; disagreeing needs a reason</sub></td>
+<td><img src="docs/images/health-worker-case.png" alt="Health worker's case page with a progress tracker"/><br/><sub><b>Health worker</b>: progress tracker, one-tap next step, safe messages</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/phone-tasks.png" alt="The health worker's task list on a phone" width="260"/></td>
+<td><b>On a phone</b><br/><sub>The health worker's task list as cards, soonest deadline first.</sub></td>
+</tr>
+</table>
 
-```mermaid
-flowchart LR
-    A[Upload X-ray] --> B{AI reader<br/>+ site threshold}
-    B -- below --> R[Routine]
-    B -- poor image --> Q[Re-take<br/>radiographer]
-    B -- flagged --> C[Doctor's read]
-    C -- disagrees --> X[Closed]
-    C -- agrees --> D[Referred<br/>health worker]
-    D --> E[Sample collected]
-    E --> F[Confirmed]
-    F --> G[Treatment started]
-    D & E & F -. deadline missed .-> L[Escalated, then lost<br/>programme officer]
-    L -. reopen .-> D
-```
+<sub>All people in the screenshots are synthetic. The X-ray is a public NIH ChestX-ray14 image. Regenerate with <a href="tools/readme_screenshots.py"><code>tools/readme_screenshots.py</code></a>.</sub>
+
+## 🔄 How it works
+
+<div align="center">
+  <img src="docs/assets/pipeline.svg" alt="Followthrough pipeline: upload, AI read against the site's threshold, doctor's read, referral, sample collected, confirmed, treatment started; missed deadlines escalate and lost cases can be reopened" width="100%"/>
+</div>
+
+### Who does what
+
+| Role | What they do |
+|---|---|
+| 🧑‍🔬 **Radiographer** | Finds or registers the person and uploads the X-ray. If the image fails the quality check, the re-take comes back to them. |
+| 👩‍⚕️ **Doctor** | Reads each flagged film, with the AI result hidden until they choose to open it. Agreeing refers the person; disagreeing needs a reason and closes the case. |
+| 🚶 **Health worker** | Owns the person from referral to treatment: collects the sample, records the result, starts treatment. Sends reminders that give nothing away. |
+| 🧑‍💼 **Supervisor** | Gets every case whose deadline was missed. |
+| 🏢 **Programme officer** | Sees the whole funnel, reopens lost cases, calibrates thresholds and manages staff. |
 
 ### Architecture
 
-Everything is serverless on AWS in Mumbai (`ap-south-1`), so it costs a few
-dollars a month when idle and scales with screening camps.
+Everything is serverless on AWS in Mumbai (`ap-south-1`), so it costs a few dollars a month when idle and scales
+with screening camps.
 
 ```mermaid
 flowchart LR
@@ -118,14 +212,13 @@ flowchart LR
     images -- new image --> reader[Reader Lambda<br/>ONNX model]
     reader -- score + heatmap --> api
     sched[EventBridge<br/>every 3 h] -- deadline check --> api
+    reader -. nudge .-> notifier[Notifier Lambda]
+    notifier -- "case changes,<br/>no personal data" --> jira[Jira Service<br/>Management app]
 ```
 
-The database sits in private subnets with no internet route and IAM sign-in,
-and pauses when idle. Failed reads go to a dead-letter queue; CloudWatch
-alarms, a dashboard and X-Ray tracing come with the stack. Full diagram and
-request paths: [docs/architecture.md](docs/architecture.md).
-
-### Tech stack
+The database sits in private subnets with no internet route and IAM sign-in, and pauses when idle. Failed reads go to
+a dead-letter queue; CloudWatch alarms, a dashboard and X-Ray tracing come with the stack. Full diagram and request
+paths: [docs/architecture.md](docs/architecture.md).
 
 | Layer | Built with |
 |---|---|
@@ -137,7 +230,7 @@ request paths: [docs/architecture.md](docs/architecture.md).
 | Infrastructure | AWS CDK (Python): CloudFront, S3, EventBridge, SQS, SNS, CloudWatch, X-Ray |
 | Quality | Ruff, strict mypy, pytest (SQLite and PostgreSQL), Playwright, CodeQL, pip-audit, Dependabot |
 
-## Quick start (local)
+## 🚀 Quick start
 
 ```powershell
 git clone https://github.com/Dupahar/followthrough.git
@@ -149,31 +242,48 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn followthrough.api:app --reload
 ```
 
-Open http://127.0.0.1:8000 and pick a demo staff member. To score real
-uploads locally, export the model once (see [docs/ai-reader.md](docs/ai-reader.md)).
-Run the checks CI runs:
+Open http://127.0.0.1:8000 and pick a demo staff member. To score real uploads locally, export the model once (see
+[docs/ai-reader.md](docs/ai-reader.md)). On macOS/Linux use `.venv/bin/python` in place of
+`.\.venv\Scripts\python.exe`.
+
+<details>
+<summary><b>Run the checks CI runs</b></summary>
 
 ```powershell
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m ruff format --check .
 .\.venv\Scripts\python.exe -m mypy src
 .\.venv\Scripts\python.exe -m pytest --cov
-```
 
-Browser tests drive the web app in headless Chromium:
-
-```powershell
+# Browser tests in headless Chromium
 .\.venv\Scripts\python.exe -m pip install -e ".[e2e]"
 .\.venv\Scripts\python.exe -m playwright install chromium
 .\.venv\Scripts\python.exe -m pytest -m e2e tests\e2e
 ```
 
-On macOS/Linux use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
+</details>
 
-## CI/CD
+## 🧠 The model
 
-Every change goes through the same pipeline, and production only ever runs a
-commit that passed it:
+The built-in reader is a general chest X-ray model (TorchXRayVision DenseNet-121), **not validated for TB**; it makes
+the pipeline work end to end. The product is reader-agnostic: a site plugs in a TB-validated reader and calibrates its
+own threshold.
+
+For when partner hospitals share data, [`training/`](training/README.md) has everything to fine-tune a TB reader on a
+single 8 GB GPU, so the data never leaves the machine:
+
+- a [data request sheet](training/DATA_REQUEST.md) for hospitals, DICOM de-identification, and checks that catch
+  duplicates, single-class sites and weak labels before any training
+- patient-level splits that never move a patient between train and test
+- fine-tuning with staged unfreezing, a hyperparameter sweep, and evaluation by site and patient group
+- export to the deployed reader's format, checked against PyTorch
+
+The design and what counts as good enough to pilot are in
+[ADR 0006](docs/adr/0006-tb-reader-model-design.md). Research only: no data or weights are in this repository.
+
+## 🔁 CI/CD
+
+Every change goes through the same pipeline, and production only ever runs a commit that passed it:
 
 ```mermaid
 flowchart LR
@@ -197,14 +307,9 @@ flowchart LR
 ```
 
 - **Pull requests** run CI only; they never reach production credentials.
-- **Pushes to `main`** that pass CI deploy that exact commit to AWS. Deploys run
-  one at a time, and if several pushes land during one, only the newest goes
-  out next.
-- The deploy role can only use the CDK deployment roles, read the stack, run
-  migrations and call the API function; the AWS account ID is masked in the
-  public logs.
-- Any commit can also be deployed by hand from the
-  [Deploy workflow](https://github.com/Dupahar/followthrough/actions/workflows/deploy.yml).
+- **Pushes to `main`** that pass CI deploy that exact commit to AWS, one at a time.
+- The deploy role can only use the CDK deployment roles, read the stack, run migrations and call the API function;
+  the AWS account ID is masked in the public logs.
 
 To deploy from your own machine instead:
 
@@ -213,81 +318,88 @@ To deploy from your own machine instead:
 .\.venv\Scripts\python.exe tools\smoke_test.py
 ```
 
-One command builds the Lambda packages (no Docker), deploys the CDK stack,
-prepares the database and loads demo data; the smoke test then signs in as
-three demo users, uploads an X-ray and moves the case through every step on
-the live system. Set-up, costs and removal: [docs/deployment.md](docs/deployment.md).
+One command builds the Lambda packages (no Docker), deploys the CDK stack, prepares the database and loads demo data;
+the smoke test then signs in as three demo users, uploads an X-ray and moves the case through every step on the live
+system. Set-up, costs and removal: [docs/deployment.md](docs/deployment.md).
 
-## Documentation
+## 🔌 Integrations
+
+| Integration | What it does | Status |
+|---|---|---|
+| 🎫 [Jira Service Management](integrations/jira-forge/README.md) | A Forge app: one request per case with its deadline, updated as the case moves; a Rovo agent summarises overdue cases. No personal data leaves Followthrough. | Code complete; needs a first deploy to an Atlassian site |
+| 📞 [Voice agent](integrations/voice-agent/README.md) | A Twilio and Claude phone agent that books a consenting person's follow-up **without naming the disease**; every sentence passes the stigma filter before it is spoken. | Tested with a scripted model; needs a Twilio account for a real call |
+| 🤖 [For AI agents](integrations/agent-api/README.md) | A read-only MCP server: explain a triage decision, describe the workflow, summarise synthetic follow-through, check a message for stigma safety. No patient data. | Tested; not deployed publicly |
+| 🩻 Partner AI readers | `POST /api/studies/{id}/ai-results` with the reader's score; each reader gets its own calibrated threshold. | Live |
+
+## 📚 Documentation
 
 | | |
 |---|---|
 | [Architecture](docs/architecture.md) | AWS components, request paths, design choices, scaling, data model |
 | [Case workflow](docs/workflow.md) | States, owners, deadlines, escalation, triage rules, messages |
 | [AI reader](docs/ai-reader.md) | The built-in model, preprocessing, quality checks, heatmaps, plugging in other readers |
+| [Training a TB reader](training/README.md) | Data request for hospitals, checks, fine-tuning on a local GPU, evaluation, export |
 | [API](docs/api.md) | Endpoints and permissions |
 | [Deployment](docs/deployment.md) | Deploying, adding staff, alarm emails, costs, removal |
 | [Runbook](docs/runbook.md) | Alarms, failed reads, rollbacks, routine operations |
 | [Threat model](docs/threat-model.md) | Assets, trust boundaries, threats, controls and open gaps |
-| [Jira Service Management app](integrations/jira-forge/README.md) | Each case as a service-desk request with a deadline, and a Rovo agent for overdue cases |
-| [Training a TB reader](training/README.md) | Data request for hospitals, checks, fine-tuning on a local GPU, evaluation, export |
 | [Decisions](docs/adr/README.md) | Architecture decision records |
 | [Changelog](CHANGELOG.md) | What changed in each version |
 
-## Repository layout
+<details>
+<summary><b>Repository layout</b></summary>
 
 ```
 src/followthrough/   workflow, triage, messages, reader, services, API, Lambda handlers
 src/followthrough/migrations/   Alembic schema migrations
 frontend/            web app (plain JavaScript and CSS, no build step, phone-friendly)
 infra/               AWS CDK stacks: the app, and the GitHub deploy role
+integrations/        Jira Service Management app, voice agent, agent-readable API
+training/            fine-tuning a TB reader on partner data (research)
 tools/               model export, Lambda build, deploy, add user, smoke test, replay failed reads, screenshots
 tests/               unit, API, migration and runtime tests (SQLite and PostgreSQL); tests/e2e: browser tests
-requirements/        exact versions bundled into the Lambdas
+video/               the launch and walkthrough videos, built in code
 docs/                architecture, workflow, reader, API, deployment, runbook, threat model, ADRs, screenshots
 .github/workflows/   CI, deploy, CodeQL
 ```
 
-## What works today (v0.4)
+</details>
 
-- [x] **Screening intake:** register a person, upload a PNG or JPEG X-ray straight to S3, automatic image-quality checks
-- [x] **AI read** with ONNX Runtime on Lambda (CPU), score against a versioned per-site threshold, and a heatmap
-- [x] **Threshold calibration** from a site's own validation data, with lower thresholds for people aged 60+ or previously treated for TB
-- [x] **Doctor's read**, with the AI result hidden until opened and a reason required to disagree
-- [x] **Case workflow:** an owner and deadline at every step, escalation to a supervisor and then the programme officer, reopening lost cases
-- [x] **Stigma-safe message templates** in English and Hindi (queued, not yet sent)
-- [x] **Audit trail and follow-through dashboard** with headline numbers and a funnel from flag to treatment
-- [x] **Phone-friendly web app:** case progress tracker, deadline countdowns, keyboard and screen-reader support
-- [x] **Production basics:** Cognito sign-in with optional TOTP MFA, alarms, dashboard, tracing, dead-letter queue, backups, schema migrations
-- [x] **CI/CD:** lint, strict types, 85%+ coverage, tests on SQLite and PostgreSQL 16, browser tests, CodeQL and pip-audit; automatic deploys from `main`
+## 🗺️ Roadmap
 
-## Roadmap
+**Working today (v0.4)**
+
+- [x] Screening intake, AI read with heatmap, automatic image-quality checks
+- [x] Threshold calibration from a site's own data, with subgroup thresholds
+- [x] Doctor's read with the AI result hidden until opened
+- [x] Owners, deadlines, escalation, reopening lost cases
+- [x] Stigma-safe message templates in English and Hindi (queued, not yet sent)
+- [x] Audit trail, dashboard, phone-friendly web app
+- [x] Cognito sign-in with optional MFA, alarms, tracing, backups, migrations
+- [x] CI/CD with automatic deploys from `main`
+
+**Next**
 
 | When | What |
 |---|---|
-| **Dec 2026** | **Jira Service Management integration:** each flagged case becomes a ticket with SLA timers matching its deadlines, and an AI agent summarises overdue cases for the programme officer |
-| **Dec 2026 to Jan 2027** | **Field validation:** realistic deadlines for each step agreed with a district TB officer; what health workers need on their phones (25 interviews) |
-| **Jan 2027** | **Voice reminders:** a voice agent that calls a flagged person (with consent) to book their follow-up test, without naming the disease |
-| **Jan 2027** | **Agent-readable API:** read-only operations other AI agents can call, such as explaining a threshold or summarising district follow-through |
-| **Feb 2027** | **First pilot** with an NGO or private screening network |
-| **Before real patients** | A TB-validated AI reader (partner readers plug in through the API), SMS after TRAI DLT registration, enforced MFA, a DPDP Act and CDSCO review, and the open items in the [threat model](docs/threat-model.md) |
+| **Dec 2026** | Jira Service Management app live on a real site; field interviews on realistic deadlines |
+| **Jan 2027** | Voice reminders; agent-readable API; baseline TB reader on public data |
+| **Feb 2027** | First pilot with an NGO or private screening network |
+| **Before real patients** | A TB-validated AI reader, SMS after TRAI DLT registration, enforced MFA, a DPDP Act and CDSCO review, and the open items in the [threat model](docs/threat-model.md) |
 
-## Limits
+## ⚠️ Limits
 
-- The built-in AI reader is a general chest X-ray model, **not validated for
-  TB**. It makes the pipeline work end to end; a real deployment uses a
-  TB-validated reader with a locally calibrated threshold.
+- The built-in AI reader is a general chest X-ray model, **not validated for TB**.
 - Deadlines are placeholders until agreed with a TB programme.
 - Messages are queued, not sent: SMS in India needs TRAI DLT registration.
 - No real patient data until the items in the last roadmap row are done.
 
-## Contributing
+## 🤝 Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Please report security issues
-privately as described in [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Please report security issues privately as described in
+[SECURITY.md](SECURITY.md).
 
-## License
+## 📄 License
 
-[MIT](LICENSE). The demo reader uses the TorchXRayVision library and weights
-(Apache-2.0; Cohen et al., MIDL 2022). No datasets or model weights are
-included in this repository.
+[MIT](LICENSE). The demo reader uses the TorchXRayVision library and weights (Apache-2.0; Cohen et al., MIDL 2022).
+No datasets or model weights are included in this repository.

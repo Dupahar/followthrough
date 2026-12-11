@@ -1,0 +1,21 @@
+# Followthrough
+
+> Follow-through for people flagged by AI chest X-ray screening: every flagged person gets a named owner and a deadline at every step until they reach a confirmatory test and treatment. Prototype with synthetic data; decision support only, not for clinical use.
+
+This site is a web app for clinic staff and needs sign-in. Agents should use the links below.
+
+## Documentation
+
+- [Repository and README](https://github.com/Dupahar/followthrough): what it does, screenshots, architecture
+- [Case workflow](https://github.com/Dupahar/followthrough/blob/main/docs/workflow.md): states, owners, deadlines, escalation
+- [API](https://github.com/Dupahar/followthrough/blob/main/docs/api.md): endpoints and permissions
+- [AI reader](https://github.com/Dupahar/followthrough/blob/main/docs/ai-reader.md): the demo model and how to plug in another reader
+
+## For agents
+
+- [Read-only MCP server](https://github.com/Dupahar/followthrough/tree/main/integrations/agent-api): explain a triage decision, describe the workflow, summarise synthetic follow-through, check a patient message for stigma safety
+
+## Limits
+
+- No patient data is available to agents. Statistics offered to agents are synthetic.
+- Nothing here is medical advice.

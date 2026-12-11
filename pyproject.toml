@@ -86,7 +86,7 @@ exclude_also = ["if __name__ == .__main__.:", "raise NotImplementedError", "\\.\
 [tool.ruff]
 line-length = 120
 target-version = "py311"
-extend-exclude = ["infra/cdk.out", "build"]
+extend-exclude = ["infra/cdk.out", "build", "video", "integrations/jira-forge"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "PL", "RUF", "C4", "PT", "RET"]
@@ -101,6 +101,7 @@ ignore = [
 "tests/**" = ["S101", "S105", "S106", "S311", "PLW0108", "PT011", "PT017", "PT018"]
 "tools/**" = ["S603", "S607", "S310", "T201"]
 "training/**" = ["T201", "S311"]
+"integrations/**" = ["T201", "S310", "E501"]
 "src/followthrough/demo.py" = ["S311"]  # synthetic data, not security
 
 # ---------------------------------------------------------------- types
