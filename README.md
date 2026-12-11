@@ -13,8 +13,9 @@
 ![AWS serverless](https://img.shields.io/badge/AWS-serverless-FF9900)
 
 **[Live demo](https://d23j1qtcejejv0.cloudfront.net/)** ·
-[How it works](#how-it-works) ·
 [Screenshots](#screenshots) ·
+[How it works](#how-it-works) ·
+[CI/CD](#cicd) ·
 [Roadmap](#roadmap) ·
 [Docs](#documentation)
 
@@ -101,12 +102,40 @@ flowchart LR
     L -. reopen .-> D
 ```
 
-Runs serverless on AWS in Mumbai: CloudFront and S3 for the web app, Cognito
-for sign-in, API Gateway and Lambda for the API, Aurora Serverless v2
-PostgreSQL (private, IAM-authenticated, pauses when idle), and an
-S3-triggered Lambda running the AI model with ONNX Runtime. Alarms, a
-dashboard, tracing and a dead-letter queue for failed reads come with it.
-Idle cost is a few dollars a month. See [docs/architecture.md](docs/architecture.md).
+### Architecture
+
+Everything is serverless on AWS in Mumbai (`ap-south-1`), so it costs a few
+dollars a month when idle and scales with screening camps.
+
+```mermaid
+flowchart LR
+    user([Staff browser<br/>or phone]) --> cf[CloudFront]
+    cf -- "/*" --> site[(S3<br/>web app)]
+    cf -- "/api/*" --> api[API Gateway<br/>+ API Lambda]
+    user -. sign in .-> cognito[Cognito]
+    api --> db[(Aurora Serverless v2<br/>PostgreSQL, private)]
+    user -- signed upload --> images[(S3<br/>X-ray images)]
+    images -- new image --> reader[Reader Lambda<br/>ONNX model]
+    reader -- score + heatmap --> api
+    sched[EventBridge<br/>every 3 h] -- deadline check --> api
+```
+
+The database sits in private subnets with no internet route and IAM sign-in,
+and pauses when idle. Failed reads go to a dead-letter queue; CloudWatch
+alarms, a dashboard and X-Ray tracing come with the stack. Full diagram and
+request paths: [docs/architecture.md](docs/architecture.md).
+
+### Tech stack
+
+| Layer | Built with |
+|---|---|
+| Web app | Plain JavaScript and CSS, no build step and no third-party code |
+| API | Python 3.13, FastAPI, SQLAlchemy, Alembic, on AWS Lambda behind API Gateway |
+| Database | Aurora Serverless v2 PostgreSQL 16 (SQLite for local development) |
+| AI reader | TorchXRayVision DenseNet exported to ONNX, run with ONNX Runtime on Lambda (CPU), with a class activation heatmap |
+| Sign-in | Amazon Cognito: hosted login with PKCE, optional authenticator-app MFA |
+| Infrastructure | AWS CDK (Python): CloudFront, S3, EventBridge, SQS, SNS, CloudWatch, X-Ray |
+| Quality | Ruff, strict mypy, pytest (SQLite and PostgreSQL), Playwright, CodeQL, pip-audit, Dependabot |
 
 ## Quick start (local)
 
@@ -141,7 +170,43 @@ Browser tests drive the web app in headless Chromium:
 
 On macOS/Linux use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
 
-## Deploy to AWS
+## CI/CD
+
+Every change goes through the same pipeline, and production only ever runs a
+commit that passed it:
+
+```mermaid
+flowchart LR
+    push[Push or pull request] --> ci
+    subgraph ci[CI]
+        direction TB
+        lint[Ruff lint + format<br/>strict mypy]
+        tests[Tests on SQLite<br/>with 85% coverage gate<br/>and on PostgreSQL 16]
+        e2e[Browser tests<br/>headless Chromium]
+        audit[pip-audit<br/>CodeQL]
+    end
+    ci -- "passed, on main" --> deploy
+    subgraph deploy[Deploy]
+        direction TB
+        oidc[Short-lived AWS credentials<br/>GitHub OIDC, no stored keys]
+        cdk[Build Lambdas, CDK deploy,<br/>database migrations]
+        check[Health check<br/>of the live site]
+        oidc --> cdk --> check
+    end
+    deploy --> live([Live site])
+```
+
+- **Pull requests** run CI only; they never reach production credentials.
+- **Pushes to `main`** that pass CI deploy that exact commit to AWS. Deploys run
+  one at a time, and if several pushes land during one, only the newest goes
+  out next.
+- The deploy role can only use the CDK deployment roles, read the stack, run
+  migrations and call the API function; the AWS account ID is masked in the
+  public logs.
+- Any commit can also be deployed by hand from the
+  [Deploy workflow](https://github.com/Dupahar/followthrough/actions/workflows/deploy.yml).
+
+To deploy from your own machine instead:
 
 ```powershell
 .\.venv\Scripts\python.exe tools\deploy.py --demo
@@ -149,9 +214,9 @@ On macOS/Linux use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
 ```
 
 One command builds the Lambda packages (no Docker), deploys the CDK stack,
-prepares the database and loads demo data; the smoke test then exercises the
-live system end to end. After the one-time set-up, pushing to `main` deploys
-automatically once CI passes. See [docs/deployment.md](docs/deployment.md).
+prepares the database and loads demo data; the smoke test then signs in as
+three demo users, uploads an X-ray and moves the case through every step on
+the live system. Set-up, costs and removal: [docs/deployment.md](docs/deployment.md).
 
 ## Documentation
 
@@ -171,13 +236,14 @@ automatically once CI passes. See [docs/deployment.md](docs/deployment.md).
 
 ```
 src/followthrough/   workflow, triage, messages, reader, services, API, Lambda handlers
-frontend/            web app (plain JavaScript, no build step)
-infra/               AWS CDK stack
 src/followthrough/migrations/   Alembic schema migrations
-tools/               model export, Lambda build, deploy, add user, smoke test, replay failed reads
-tests/               unit, API, migration and runtime tests (SQLite and PostgreSQL)
+frontend/            web app (plain JavaScript and CSS, no build step, phone-friendly)
+infra/               AWS CDK stacks: the app, and the GitHub deploy role
+tools/               model export, Lambda build, deploy, add user, smoke test, replay failed reads, screenshots
+tests/               unit, API, migration and runtime tests (SQLite and PostgreSQL); tests/e2e: browser tests
 requirements/        exact versions bundled into the Lambdas
 docs/                architecture, workflow, reader, API, deployment, runbook, threat model, ADRs, screenshots
+.github/workflows/   CI, deploy, CodeQL
 ```
 
 ## What works today (v0.3)
