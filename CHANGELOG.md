@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-11
+
 ### Added
 - Continuous deployment: every push to `main` that passes CI is deployed
   to AWS by GitHub Actions with a least-privilege OIDC role and no stored
@@ -113,5 +115,6 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Stigma-safe patient message templates in English and Hindi.
 - Audit trail and follow-through dashboard.
 
-[Unreleased]: https://github.com/Dupahar/followthrough/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Dupahar/followthrough/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Dupahar/followthrough/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Dupahar/followthrough/releases/tag/v0.3.0

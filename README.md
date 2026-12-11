@@ -246,7 +246,7 @@ docs/                architecture, workflow, reader, API, deployment, runbook, t
 .github/workflows/   CI, deploy, CodeQL
 ```
 
-## What works today (v0.3)
+## What works today (v0.4)
 
 - [x] **Screening intake:** register a person, upload a PNG or JPEG X-ray straight to S3, automatic image-quality checks
 - [x] **AI read** with ONNX Runtime on Lambda (CPU), score against a versioned per-site threshold, and a heatmap
