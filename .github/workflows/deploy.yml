@@ -60,7 +60,7 @@ jobs:
           .venv/bin/python -m pip install torchxrayvision onnx
           .venv/bin/python tools/export_model.py build/model
 
-      - uses: aws-actions/configure-aws-credentials@v6
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ap-south-1

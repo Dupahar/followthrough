@@ -6,6 +6,7 @@ bytes never pass through the API. Keys are always chosen by the server.
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 from typing import Any, Protocol
@@ -33,7 +34,13 @@ class LocalStorage:
         self.root = Path(root)
 
     def _path(self, key: str) -> Path:
-        return self.root / check_key(key)
+        # The key pattern already rules out traversal; also require the resolved
+        # path (after symlinks) to stay inside the storage folder.
+        root = os.path.realpath(self.root)
+        path = os.path.realpath(os.path.join(root, check_key(key)))
+        if not path.startswith(root + os.sep):
+            raise ValueError(f"invalid storage key {key!r}")
+        return Path(path)
 
     def upload_form(self, key: str, content_type: str) -> dict[str, Any]:
         check_key(key)

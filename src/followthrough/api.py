@@ -626,7 +626,7 @@ def process_upload(app: FastAPI, image_key: str) -> None:
                     s, study_id=study_id, image_key=image_key, summary=summary, heatmap_key=heatmap_key
                 )
             except Exception as exc:  # report any reader failure on the study
-                log.exception("reader failed for %s", image_key)
+                log.exception("reader failed for %s", image_key.replace("\r", "").replace("\n", ""))
                 svc.mark_study_failed(s, study_id=study_id, error=f"Reader failed: {exc}")
         s.commit()
 

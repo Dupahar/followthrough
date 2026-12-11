@@ -133,15 +133,20 @@ def new_password() -> str:
             return pw
 
 
-def ensure_user(pool_id: str, username: str) -> str | None:
-    """Create a Cognito user with a permanent random password. Returns it, or None if the user existed."""
+def ensure_user(pool_id: str, username: str, *, permanent: bool = False) -> str | None:
+    """Create a Cognito user with a random password. Returns it, or None if the user existed.
+
+    Real staff get a temporary password that must be changed at first sign-in,
+    so nobody else ever knows their password. Only the demo accounts, which the
+    smoke test signs in with, get permanent ones.
+    """
     idp = boto3.client("cognito-idp", region_name=REGION)
     try:
         idp.admin_create_user(UserPoolId=pool_id, Username=username, MessageAction="SUPPRESS")
     except idp.exceptions.UsernameExistsException:
         return None
     password = new_password()
-    idp.admin_set_user_password(UserPoolId=pool_id, Username=username, Password=password, Permanent=True)
+    idp.admin_set_user_password(UserPoolId=pool_id, Username=username, Password=password, Permanent=permanent)
     return password
 
 
@@ -150,7 +155,7 @@ def load_demo(out: dict[str, str]) -> None:
     print("demo data:", result)
     lines = []
     for login in DEMO_LOGINS.values():
-        password = ensure_user(out["UserPoolId"], login)
+        password = ensure_user(out["UserPoolId"], login, permanent=True)
         if password:
             lines.append(f"{login}\t{password}")
     if lines:

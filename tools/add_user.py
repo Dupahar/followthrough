@@ -2,8 +2,9 @@
 
     python tools/add_user.py --site "Demo Diagnostic Centre" --login dr-sharma --name "Dr Sharma" --role doctor
 
-Creates the staff record (if missing) and a Cognito user with a random
-password, which is printed once. Share it with the person privately.
+Creates the staff record (if missing) and a Cognito user with a temporary
+password, shown once on this terminal. Give it to the person privately; the
+sign-in page makes them choose their own password the first time.
 """
 
 from __future__ import annotations
@@ -31,7 +32,12 @@ def main() -> None:
     result = invoke(out, {"followthrough_internal": "bootstrap", "site": {"name": args.site}, "staff": [staff]})
     print("staff:", result)
     password = ensure_user(out["UserPoolId"], args.login.strip().lower())
-    print(f"password for {args.login}: {password}" if password else f"{args.login} already had a sign-in")
+    if password is None:
+        print(f"{args.login} already had a sign-in")
+        return
+    # Shown once, on purpose: it is temporary and must be changed at first sign-in.
+    print(f"temporary password for {args.login}: {password}")
+    print("It must be changed at first sign-in. It is not stored anywhere.")
 
 
 if __name__ == "__main__":

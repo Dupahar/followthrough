@@ -295,3 +295,18 @@ def test_lambda_serves_http_and_internal_jobs(lambda_app):
     assert lambda_app.handler({"followthrough_internal": "escalate"}, None) == {"changed": []}
     with pytest.raises(ValueError, match="unknown internal job"):
         lambda_app.handler({"followthrough_internal": "drop_everything"}, None)
+
+
+def test_local_storage_stays_inside_its_folder(tmp_path):
+    """Defence in depth behind the key pattern: a symlink can't lead outside the storage folder."""
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "x.png").write_bytes(b"secret")
+    store_root = tmp_path / "store"
+    (store_root / "uploads" / "1").mkdir(parents=True)
+    try:
+        (store_root / "uploads" / "1" / "2").symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks need extra rights on this system")
+    with pytest.raises(ValueError, match="invalid storage key"):
+        LocalStorage(store_root).get("uploads/1/2/x.png")
