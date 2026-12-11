@@ -12,10 +12,10 @@
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)
 ![AWS serverless](https://img.shields.io/badge/AWS-serverless-FF9900)
 
-**[Live demo](https://d23j1qtcejejv0.cloudfront.net/)** ·
-[How it works](#how-it-works) ·
-[Screenshots](#screenshots) ·
-[Roadmap](#roadmap) ·
+**[Live demo](https://d23j1qtcejejv0.cloudfront.net/)** Â·
+[How it works](#how-it-works) Â·
+[Screenshots](#screenshots) Â·
+[Roadmap](#roadmap) Â·
 [Docs](#documentation)
 
 <img src="docs/images/doctor-read.png" alt="A doctor's view of a flagged chest X-ray: the image, the AI score against the site's threshold, and a heatmap of the areas that drove the score" width="820">
