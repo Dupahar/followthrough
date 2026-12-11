@@ -3,8 +3,8 @@
 GitHub signs a short-lived OIDC token for each workflow run; AWS exchanges it
 for one-hour credentials for this role. No long-lived AWS keys are stored in
 GitHub. The trust policy accepts only runs of the given repository that use
-the ``production`` environment, which has required reviewers, so every
-deploy needs a person to approve it.
+the ``production`` environment, which is restricted to the ``main`` branch
+(and can require a reviewer's approval for each deploy).
 
 Deployed separately and only on request:
 

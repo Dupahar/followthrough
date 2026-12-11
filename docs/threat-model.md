@@ -48,7 +48,7 @@ below).
 | T18 | Elevation of privilege | A role performs another role's action | Role checks on every endpoint and every workflow transition (tested) | done |
 | T19 | Elevation of privilege | Reader Lambda abused to reach the database | Reader has no VPC or database access; it can only invoke the API function with internal jobs | done |
 | T20 | Elevation of privilege | Compromised dependency | Pinned versions, pip-audit in CI, Dependabot, CodeQL | done |
-| T21 | Elevation of privilege | Deploy credentials leaked | GitHub OIDC deploy role: one-hour credentials, trusted only for the `production` environment (required reviewers), limited to the CDK roles and the stack's own resources | partial: ready, set-up pending |
+| T21 | Elevation of privilege | Deploy credentials leaked | GitHub OIDC deploy role: one-hour credentials, trusted only for the `production` environment (restricted to `main`; deploys only commits that passed CI), limited to the CDK roles and the stack's own resources | partial: ready, set-up pending |
 
 ## Open gaps before real patient data
 

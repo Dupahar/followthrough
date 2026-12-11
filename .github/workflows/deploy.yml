@@ -1,13 +1,20 @@
 name: Deploy
 
-# Manual, approved deploys to AWS with short-lived credentials.
-# One-time set-up (see docs/deployment.md, "Deploy from GitHub"):
+# Continuous deployment to AWS with short-lived credentials.
+# Every push to main that passes CI is deployed automatically; the Actions tab
+# can also deploy any ref by hand. One-time set-up (docs/deployment.md,
+# "Deploy from GitHub"):
 #   1. Deploy the FollowthroughDeployAccess stack (infra/deploy_access.py).
-#   2. Create the "production" environment in the repository settings with
-#      required reviewers, and set its variable AWS_DEPLOY_ROLE_ARN.
+#   2. Create the "production" environment in the repository settings,
+#      restrict it to the main branch, and add the environment secret
+#      AWS_DEPLOY_ROLE_ARN (a secret so the account ID stays out of logs).
 # Until then this workflow stops at the credentials step.
 
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       ref:
@@ -27,16 +34,25 @@ jobs:
     name: Deploy to AWS (ap-south-1)
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # Automatic runs only for CI that passed on a push to main (never for
+    # pull requests, whose code must not reach production credentials).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
     environment: production
     permissions:
       contents: read
       id-token: write # lets GitHub sign the OIDC token AWS exchanges for credentials
     env:
       AWS_REGION: ap-south-1
+      # The exact commit CI tested, or the ref chosen by hand.
+      DEPLOY_REF: ${{ github.event.workflow_run.head_sha || inputs.ref }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ env.DEPLOY_REF }}
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
@@ -62,18 +78,18 @@ jobs:
 
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ap-south-1
+          # The repository is public, so its logs are too: hide the account ID.
+          mask-aws-account-id: true
           role-session-name: followthrough-deploy-${{ github.run_id }}
 
       - name: Build, deploy and migrate
         run: .venv/bin/python tools/deploy.py
 
       - name: Check the live site
-        env:
-          DEPLOYED_REF: ${{ inputs.ref }} # passed through env, never interpolated into the script
         run: |
           site=$(python -c "import json;print(json.load(open('build/cdk-outputs.json'))['Followthrough']['SiteUrl'])")
           curl --fail --silent --show-error "${site}api/health"
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' "${site}api/me")" = "401"
-          echo "Deployed ${DEPLOYED_REF} ($(git rev-parse --short HEAD)) to ${site}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deployed ${DEPLOY_REF} ($(git rev-parse --short HEAD)) to ${site}" >> "$GITHUB_STEP_SUMMARY"

@@ -33,11 +33,17 @@ infra\.venv\Scripts\python.exe -m pip install -r infra\requirements.txt
 
 Re-run only the steps after the stack: `tools\deploy.py --skip-build --skip-cdk`.
 
-## Deploy from GitHub (optional)
+## Deploy from GitHub (continuous deployment)
 
-[`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) deploys a
-chosen git ref from GitHub Actions with one-hour credentials and no stored
-AWS keys. Each run waits for a reviewer to approve it. One-time set-up:
+[`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) deploys
+every push to `main` automatically once CI (lint, types, tests on SQLite and
+PostgreSQL) has passed, using the exact commit CI tested. Pull requests are
+never deployed. It uses one-hour credentials and no stored AWS keys. Deploys
+run one at a time; if several pushes land during a deploy, only the newest is
+deployed next. The Actions tab can also deploy any ref by hand
+(**Deploy** > **Run workflow**).
+
+One-time set-up:
 
 1. Create the deploy role, trusted only for this repository's `production`
    environment ([`infra/deploy_access.py`](../infra/deploy_access.py)). It can
@@ -51,10 +57,13 @@ AWS keys. Each run waits for a reviewer to approve it. One-time set-up:
 
    If the account already has the GitHub OIDC provider, add
    `-c github_oidc_provider_arn=<its ARN>`.
-2. In the repository settings, create the environment `production`, add
-   required reviewers, restrict it to the `main` branch, and add the variable
-   `AWS_DEPLOY_ROLE_ARN` with the `DeployRoleArn` output.
-3. Run the **Deploy** workflow from the Actions tab.
+2. In the repository settings, create the environment `production`, restrict
+   it to the `main` branch, and add the environment **secret**
+   `AWS_DEPLOY_ROLE_ARN` with the `DeployRoleArn` output. It is a secret, and
+   the workflow masks the account ID, so the AWS account number never appears
+   in the (public) Actions logs. To approve each deploy by hand instead, add
+   required reviewers to the environment.
+3. Push to `main`, or run the **Deploy** workflow from the Actions tab.
 
 Demo data and demo sign-ins are never created from CI.
 
