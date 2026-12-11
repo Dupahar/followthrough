@@ -33,7 +33,31 @@ infra\.venv\Scripts\python.exe -m pip install -r infra\requirements.txt
 
 Re-run only the steps after the stack: `tools\deploy.py --skip-build --skip-cdk`.
 
-## Check it
+## Deploy from GitHub (optional)
+
+[`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) deploys a
+chosen git ref from GitHub Actions with one-hour credentials and no stored
+AWS keys. Each run waits for a reviewer to approve it. One-time set-up:
+
+1. Create the deploy role, trusted only for this repository's `production`
+   environment ([`infra/deploy_access.py`](../infra/deploy_access.py)). It can
+   only assume the CDK bootstrap roles, read the stack, run the database-role
+   SQL and invoke the API function:
+
+   ```powershell
+   cd infra
+   npx aws-cdk@2.1150.0 deploy FollowthroughDeployAccess -c github_repo=OWNER/REPO
+   ```
+
+   If the account already has the GitHub OIDC provider, add
+   `-c github_oidc_provider_arn=<its ARN>`.
+2. In the repository settings, create the environment `production`, add
+   required reviewers, restrict it to the `main` branch, and add the variable
+   `AWS_DEPLOY_ROLE_ARN` with the `DeployRoleArn` output.
+3. Run the **Deploy** workflow from the Actions tab.
+
+Demo data and demo sign-ins are never created from CI.
+
 
 ```powershell
 .\.venv\Scripts\python.exe tools\smoke_test.py

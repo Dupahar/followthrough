@@ -21,7 +21,8 @@ whole stack is one CDK app deployed by one script.
 - Idle cost is about $1–3 a month, mostly database storage.
 - The first request after five idle minutes waits about 15 s while Aurora
   resumes. Acceptable for a pilot; raising the minimum capacity removes it.
-- Lambda concurrency is an account-level limit (10 on this account until the
-  quota increase is approved), so the API caps itself at one database
-  connection per instance.
+- Lambda concurrency is an account-level limit (raised to 1,000 on this
+  account). Each API instance holds one database connection, and the API
+  function is capped at 50 concurrent instances to stay under Aurora's
+  connection limit; the reader is capped at 10 to bound cost.
 - No servers or containers to patch.

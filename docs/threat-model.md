@@ -44,19 +44,19 @@ below).
 | T14 | Information disclosure | Clickjacking, referrer leaks | `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` | done |
 | T15 | Denial of service | Request floods | API Gateway throttling (20 rps, burst 50); CloudFront in front | partial: no WAF |
 | T16 | Denial of service | Large or malformed images | 20 MB limit in the signed form; reader validates decode and size; failures recorded on the study | done |
-| T17 | Denial of service | Lambda concurrency exhausted | Throttle alarm; quota increase requested | partial |
+| T17 | Denial of service | Lambda concurrency exhausted | Account quota 1,000; API capped at 50 and reader at 10 so neither starves the other or the database; throttle alarm | done |
 | T18 | Elevation of privilege | A role performs another role's action | Role checks on every endpoint and every workflow transition (tested) | done |
 | T19 | Elevation of privilege | Reader Lambda abused to reach the database | Reader has no VPC or database access; it can only invoke the API function with internal jobs | done |
 | T20 | Elevation of privilege | Compromised dependency | Pinned versions, pip-audit in CI, Dependabot, CodeQL | done |
-| T21 | Elevation of privilege | Deploy credentials leaked | Deploys from an administrator's machine | gap: move to short-lived CI credentials |
+| T21 | Elevation of privilege | Deploy credentials leaked | GitHub OIDC deploy role: one-hour credentials, trusted only for the `production` environment (required reviewers), limited to the CDK roles and the stack's own resources | partial: ready, set-up pending |
 
 ## Open gaps before real patient data
 
 1. Enforce MFA for every staff account (T2).
 2. AWS WAF with managed rules and rate limits in front of CloudFront (T15),
    about $8 a month.
-3. Deploy from CI with short-lived OIDC credentials and a manual approval
-   step (T21).
+3. Switch deploys to the GitHub workflow (set up the OIDC role and the
+   `production` environment) and retire administrator deploys (T21).
 4. Data residency: keep everything in `ap-south-1` (already the case) and
    document it for the DPDP Act.
 5. A legal and regulatory review (DPDP Act consent and retention, CDSCO

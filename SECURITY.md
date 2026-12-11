@@ -35,7 +35,7 @@ The full analysis is in the [threat model](docs/threat-model.md).
 
 - Multi-factor sign-in is available (authenticator app) but not enforced.
 - No WAF in front of CloudFront (API Gateway throttling only).
-- Deploys run from an administrator's machine, not from CI with short-lived
-  credentials.
+- Deploys still run from an administrator's machine; the approved GitHub
+  deploy with short-lived credentials is ready but not yet switched on.
 - A legal and regulatory review (DPDP Act, CDSCO guidance) and an
   independent penetration test have not been done.

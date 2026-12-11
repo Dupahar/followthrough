@@ -117,8 +117,9 @@ See the [runbook](runbook.md) for what to do when an alarm fires.
 
 ## Scaling
 
-- Lambda, API Gateway, CloudFront and S3 scale automatically. The account's
-  Lambda concurrency quota is the first limit to raise.
+- Lambda, API Gateway, CloudFront and S3 scale automatically. The account
+  allows 1,000 concurrent Lambda executions; the API function is capped at 50
+  (one database connection each) and the reader at 10.
 - Aurora scales from 0 to 4 capacity units; raise `serverless_v2_max_capacity`
   for heavier use. Each API Lambda instance holds one database connection;
   add RDS Proxy if concurrency grows into the hundreds.

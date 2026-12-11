@@ -5,6 +5,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- GitHub Actions deploy workflow with a manual approval gate and a
+  least-privilege OIDC role (opt-in; see docs/deployment.md).
+
+### Changed
+- The API function is capped at 50 concurrent instances (one database
+  connection each) and the reader at 10, now that the account allows 1,000.
+- `tools/deploy.py` works on Linux as well as Windows.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

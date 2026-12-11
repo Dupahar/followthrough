@@ -52,14 +52,19 @@ of `infra/cdk.json` on the machine that deploys (do not commit it).
 
 ### `ApiThrottles`
 
-The account's Lambda concurrency limit was hit. Check the current limit:
+The API function reached its cap of 50 concurrent instances. API Gateway
+already limits clients to 20 requests per second, so this usually means
+requests have become slow (often the database resuming, or a slow query)
+rather than more numerous. Check the latency graph on the dashboard first.
+
+If the load is real, raise `reserved_concurrent_executions` for the API
+function in `infra/stack.py`, keeping it under Aurora's connection limit (or
+add RDS Proxy), and raise the database's maximum capacity to match. The
+account allows 1,000 concurrent executions in total:
 
 ```powershell
 aws lambda get-account-settings --region ap-south-1 --query AccountLimit.ConcurrentExecutions
 ```
-
-Request an increase in Service Quotas (quota code `L-B99A9384`). Until then,
-API Gateway already rate-limits clients at 20 requests per second.
 
 ### `ReaderErrors` or `FailedReads`
 

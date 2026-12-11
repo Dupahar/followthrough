@@ -1,0 +1,79 @@
+name: Deploy
+
+# Manual, approved deploys to AWS with short-lived credentials.
+# One-time set-up (see docs/deployment.md, "Deploy from GitHub"):
+#   1. Deploy the FollowthroughDeployAccess stack (infra/deploy_access.py).
+#   2. Create the "production" environment in the repository settings with
+#      required reviewers, and set its variable AWS_DEPLOY_ROLE_ARN.
+# Until then this workflow stops at the credentials step.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref to deploy
+        default: main
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to AWS (ap-south-1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # lets GitHub sign the OIDC token AWS exchanges for credentials
+    env:
+      AWS_REGION: ap-south-1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install the app and the CDK app
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -r requirements/lambda-api.txt -r requirements/lambda-reader.txt
+          .venv/bin/python -m pip install -e ".[dev]"
+          python -m venv infra/.venv
+          infra/.venv/bin/python -m pip install -r infra/requirements.txt
+
+      - name: Export the demo model to ONNX (CPU)
+        run: |
+          .venv/bin/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/python -m pip install torchxrayvision onnx
+          .venv/bin/python tools/export_model.py build/model
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+          role-session-name: followthrough-deploy-${{ github.run_id }}
+
+      - name: Build, deploy and migrate
+        run: .venv/bin/python tools/deploy.py
+
+      - name: Check the live site
+        env:
+          DEPLOYED_REF: ${{ inputs.ref }} # passed through env, never interpolated into the script
+        run: |
+          site=$(python -c "import json;print(json.load(open('build/cdk-outputs.json'))['Followthrough']['SiteUrl'])")
+          curl --fail --silent --show-error "${site}api/health"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "${site}api/me")" = "401"
+          echo "Deployed ${DEPLOYED_REF} ($(git rev-parse --short HEAD)) to ${site}" >> "$GITHUB_STEP_SUMMARY"

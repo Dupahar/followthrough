@@ -29,6 +29,8 @@ INFRA = ROOT / "infra"
 OUTPUTS = ROOT / "build" / "cdk-outputs.json"
 CREDENTIALS = ROOT / "build" / "demo-credentials.txt"
 REGION = os.environ.get("AWS_REGION", "ap-south-1")
+# The CDK app runs in infra/.venv; the path differs between Windows and Linux (CI).
+CDK_APP = (r".venv\Scripts\python.exe" if os.name == "nt" else ".venv/bin/python") + " app.py"
 CDK = ["npx", "--yes", "aws-cdk@2.1150.0"]
 STACK = "Followthrough"
 DB_NAME = "followthrough"
@@ -73,9 +75,9 @@ def deploy_cdk() -> None:
     try:
         cfn.describe_stacks(StackName="CDKToolkit")
     except ClientError:
-        run([*CDK, "bootstrap", f"aws://{env['CDK_DEFAULT_ACCOUNT']}/{REGION}"], cwd=INFRA, env=env)
+        run([*CDK, "bootstrap", "--app", CDK_APP, f"aws://{env['CDK_DEFAULT_ACCOUNT']}/{REGION}"], cwd=INFRA, env=env)
     run(
-        [*CDK, "deploy", STACK, "--require-approval", "never", "--outputs-file", str(OUTPUTS)],
+        [*CDK, "deploy", STACK, "--app", CDK_APP, "--require-approval", "never", "--outputs-file", str(OUTPUTS)],
         cwd=INFRA,
         env=env,
     )

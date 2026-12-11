@@ -154,6 +154,10 @@ class FollowthroughStack(Stack):
             code=lambda_.Code.from_asset(str(build_dir / "api")),
             memory_size=1024,
             timeout=Duration.seconds(29),
+            # Each instance holds one database connection; 50 stays well under
+            # Aurora's connection limit at 4 capacity units and far above the
+            # API's throttle (20 requests/second at about 100 ms each).
+            reserved_concurrent_executions=50,
             vpc=vpc,
             vpc_subnets=private,
             security_groups=[api_sg],
@@ -192,6 +196,8 @@ class FollowthroughStack(Stack):
             code=lambda_.Code.from_asset(str(build_dir / "reader")),
             memory_size=2048,
             timeout=Duration.seconds(90),
+            # Bounds cost during upload bursts; extra reads wait and are retried by Lambda.
+            reserved_concurrent_executions=10,
             retry_attempts=1,
             on_failure=destinations.SqsDestination(failed_reads),
             environment={
