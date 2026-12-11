@@ -238,6 +238,8 @@ def run(
         frozen = epoch < warmup
         model.train()
         model.set_trainable(None if frozen else cfg["unfreeze"])
+        if epoch == warmup:
+            stale = 0  # the trunk has just been unfrozen: give it the full patience
         order = torch.randperm(len(x_train), generator=torch.Generator().manual_seed(seed * 1000 + epoch))
         total = 0.0
         for i in range(0, len(order), batch):

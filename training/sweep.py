@@ -23,7 +23,7 @@ from training.train import DEFAULT_CONFIG, ROOT, load_config, run
 # Log-uniform ranges for rates; choices for the rest.
 SPACE: dict[str, Any] = {
     "train.lr_trunk": ("log", 1e-5, 3e-4),
-    "train.lr_head": ("log", 3e-4, 3e-3),
+    "train.lr_head": ("log", 3e-3, 3e-2),
     "train.weight_decay": ("log", 1e-5, 1e-2),
     "train.warmup_epochs": ("choice", [1, 2, 4]),
     "train.batch_size": ("choice", [16, 32]),
