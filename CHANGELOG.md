@@ -25,7 +25,26 @@ and the project uses [Semantic Versioning](https://semver.org/).
   connection each) and the reader at 10, now that the account allows 1,000.
 - `tools/deploy.py` works on Linux as well as Windows.
 
+### Security
+- A supervisor could add a supervisor or programme officer, an account more
+  powerful than their own. Only a programme officer can add those roles now.
+- A partner reader's `heatmap_uri` had to be a storage key but was not tied
+  to the study, so it could point at another site's image, and a malformed
+  one made the case page fail. It must now be a heatmap key for that study.
+- The local-development upload endpoint needs sign-in and checks the study
+  belongs to the caller's site.
+
 ### Fixed
+- Over-long or blank input (a person's name, ID or sex, a reader name, notes,
+  message fields) is refused with a clear error; on PostgreSQL some of these
+  were server errors. Names and IDs are trimmed.
+- Messages can no longer be queued for a finished case.
+- When a session runs out mid-use, the web app shows the sign-in page
+  instead of an error with a retry that could not work.
+- Browsers always check for a new version of the web app (`no-cache`), so
+  nobody runs a new page with an old script after a deploy.
+- `tools/add_user.py` no longer creates a new, empty site when the site name
+  is mistyped (pass `--create-site` to create one on purpose).
 - GitHub could not sign in to AWS to deploy: GitHub's OIDC subject now
   names the repository by its numeric owner and repository IDs, and the
   deploy role only trusted the name-only form. The role now trusts the exact

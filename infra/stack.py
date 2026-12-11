@@ -361,6 +361,9 @@ class FollowthroughStack(Stack):
             destination_bucket=site,
             distribution=distribution,
             distribution_paths=["/*"],
+            # Browsers revalidate on every visit (a cheap 304 when unchanged), so
+            # after a deploy nobody runs a new index.html with an old app.js.
+            cache_control=[s3deploy.CacheControl.no_cache()],
             memory_limit=256,
         )
 

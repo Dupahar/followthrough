@@ -190,7 +190,7 @@ route(/^#\/cases$/, async (v) => {
     + `<div class="card" id="list">${spinner("Loading cases…")}</div>`;
   const load = async (s) => {
     $("#list").innerHTML = spinner("Loading cases…");
-    const rows = await api("/cases" + (s ? `?state=${s}` : ""));
+    const rows = await api("/cases" + (s ? `?state=${encodeURIComponent(s)}` : ""));
     $("#list").innerHTML = `<p class="muted small" role="status">${plural(rows.length, "case")}${s ? ` at step “${esc(label(s))}”` : ""}.</p>` + caseRows(rows, "No cases.");
   };
   $("#st").onchange = (e) => { history.replaceState(null, "", e.target.value ? `#/cases?state=${e.target.value}` : "#/cases"); load(e.target.value); };
@@ -566,6 +566,8 @@ async function renderNow(fromNav) {
       setNav(path);
       if (fromNav) v.innerHTML = spinner("Loading…");
       try { await fn(v, m); } catch (e) {
+        // Signed out meanwhile (the session ran out): offer sign-in, not a dead end.
+        if (e.status === 401 && state.cfg.auth !== "dev") return signInPage(v);
         v.innerHTML = `<div class="card"><p class="callout error">${icon("alert")}<span>${esc(e.message)}</span></p><button id="retry">Try again</button></div>`;
         $("#retry").onclick = () => render(true);
       }

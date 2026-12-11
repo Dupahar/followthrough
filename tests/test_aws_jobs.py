@@ -92,3 +92,15 @@ def test_duplicate_ai_result_is_idempotent(session):
     second = _run_job(session, "ai_result", event)
     assert first == second and first["case_id"] is not None
     assert study.status == "read" and study.error is None
+
+
+def test_adding_staff_does_not_create_a_site_from_a_typo(session):
+    _run_job(session, "bootstrap", BOOTSTRAP)
+    typo = {"site": {"name": "Pilot Sight"}, "staff": [{"login": "new1", "name": "N", "role": "doctor"}]}
+    try:
+        _run_job(session, "bootstrap", {**typo, "create_site": False})
+    except svc.NotFound:
+        pass
+    else:
+        raise AssertionError("expected NotFound")
+    assert svc.staff_by_login(session, "new1") is None

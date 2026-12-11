@@ -221,3 +221,24 @@ def test_message_blocks_disease_in_fields(session, world):
         actor_id=world.worker,
     )
     assert message.status == "queued" and "Person" in message.body
+
+
+def test_no_message_about_a_finished_case(session, world):
+    case = new_case(session, world, score=0.1)  # below threshold: routine, closed
+    with pytest.raises(InvalidTransition):
+        svc.queue_message(
+            session,
+            case_id=case.id,
+            template_id="missed_en",
+            fields={"clinic": "City Health Centre", "phone": "0000"},
+            actor_id=world.worker,
+        )
+
+
+def test_person_id_and_name_are_trimmed_and_required(session, world):
+    person = svc.register_person(session, site_id=world.site_id, external_ref="  R-1 ", display_name=" Asha ")
+    assert (person.external_ref, person.display_name) == ("R-1", "Asha")
+    with pytest.raises(svc.Conflict):  # the same ID with stray spaces is the same person
+        svc.register_person(session, site_id=world.site_id, external_ref="R-1  ", display_name="Asha")
+    with pytest.raises(svc.ValidationError):
+        svc.register_person(session, site_id=world.site_id, external_ref="   ", display_name="Asha")

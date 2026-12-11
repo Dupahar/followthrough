@@ -74,7 +74,7 @@ class ThresholdIn(BaseModel):
     base: float = Field(ge=0, le=1)
     age_60_plus: float | None = Field(default=None, ge=0, le=1)
     prior_tb: float | None = Field(default=None, ge=0, le=1)
-    note: str | None = None
+    note: str | None = Field(default=None, max_length=2000)
 
 
 class CalibrationIn(BaseModel):
@@ -87,34 +87,34 @@ class PersonIn(BaseModel):
     external_ref: str = Field(min_length=1, max_length=100)
     display_name: str = Field(min_length=1, max_length=200)
     age_years: int | None = Field(default=None, ge=0, le=130)
-    sex: str | None = None
+    sex: str | None = Field(default=None, max_length=20)
     prior_tb: bool = False
     phone: str | None = Field(default=None, max_length=30)
     consent_contact: bool = False
-    preferred_language: str = "en"
+    preferred_language: str = Field(default="en", max_length=10)
 
 
 class StudyIn(BaseModel):
     person_id: int
-    view: str
+    view: str = Field(min_length=1, max_length=10)
 
 
 class UploadIn(BaseModel):
-    content_type: str
+    content_type: str = Field(max_length=100)
 
 
 class AIResultIn(BaseModel):
-    source: str
-    model_version: str
+    source: str = Field(min_length=1, max_length=100)
+    model_version: str = Field(min_length=1, max_length=100)
     score: float | None = Field(default=None, ge=0, le=1)
     quality_ok: bool
-    heatmap_uri: str | None = None
+    heatmap_uri: str | None = Field(default=None, max_length=500)
 
 
 class ReadIn(BaseModel):
-    decision: str
+    decision: str = Field(max_length=20)
     ai_shown_first: bool
-    reason: str | None = None
+    reason: str | None = Field(default=None, max_length=2000)
 
 
 class AssignIn(BaseModel):
@@ -122,14 +122,14 @@ class AssignIn(BaseModel):
 
 
 class ActionIn(BaseModel):
-    action: str
-    note: str | None = None
+    action: str = Field(max_length=40)
+    note: str | None = Field(default=None, max_length=2000)
 
 
 class MessageIn(BaseModel):
-    template_id: str
-    channel: str = "sms"
-    fields: dict[str, str] = Field(default_factory=dict)
+    template_id: str = Field(max_length=60)
+    channel: str = Field(default="sms", max_length=20)
+    fields: dict[str, Annotated[str, Field(max_length=200)]] = Field(default_factory=dict, max_length=20)
 
 
 # --- serialisers ------------------------------------------------------------
@@ -371,6 +371,9 @@ def create_app(cfg: Settings | None = None, *, engine: Engine | None = None, rea
     @api.post("/staff", status_code=201)
     def add_staff(body: StaffIn, staff: Me, s: Db) -> dict:
         require_role(staff, Role.PROGRAMME_OFFICER, Role.SUPERVISOR)
+        if body.role in {r.value for r in svc.OVERSIGHT_ROLES} and Role(staff.role) is not Role.PROGRAMME_OFFICER:
+            # Otherwise a supervisor could create an account more powerful than their own.
+            raise svc.PermissionDenied("only a programme officer can add supervisors or programme officers")
         return staff_out(svc.create_staff(s, site_id=staff.site_id, **body.model_dump()))
 
     @api.get("/thresholds")
@@ -568,20 +571,26 @@ def create_app(cfg: Settings | None = None, *, engine: Engine | None = None, rea
 
         @api.post("/local-upload", status_code=204)
         def local_upload(
+            staff: Me,
+            s: Db,
             key: Annotated[str, Form()],
             content_type: Annotated[str, Form(alias="Content-Type")],
             file: Annotated[UploadFile, File()],
         ) -> Response:
             from followthrough.pipeline import parse_upload_key
 
+            if content_type not in ALLOWED_TYPES:
+                raise svc.ValidationError("upload a PNG or JPEG image")
             data = file.file.read(MAX_UPLOAD_BYTES + 1)
             if len(data) > MAX_UPLOAD_BYTES:
                 raise svc.ValidationError("file too large")
-            _, study_id, _ = parse_upload_key(key)
-            with session_factory() as s:
-                study = svc.get(s, Study, study_id)
-                if study.image_uri != key:
-                    raise svc.Conflict("upload key does not match the study")
+            try:
+                _, study_id, _ = parse_upload_key(key)
+            except ValueError:
+                raise svc.ValidationError("not an upload key") from None
+            if _study_for(s, staff, study_id).image_uri != key:
+                raise svc.Conflict("upload key does not match the study")
+            s.commit()  # end this request's read before the reader writes in its own session
             storage.put(key, data, content_type)
             process_upload(app, key)
             return Response(status_code=204)

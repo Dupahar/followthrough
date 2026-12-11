@@ -90,6 +90,9 @@ def _bootstrap(s: Session, event: dict[str, Any]) -> dict[str, Any]:
     """Idempotently create a site, its staff (with logins) and thresholds."""
     site_in = event["site"]
     site = s.scalars(select(Site).where(Site.name == site_in["name"])).first()
+    if site is None and not event.get("create_site", True):
+        # Adding one staff member must not create a new, empty site from a typo.
+        raise svc.NotFound(f"no site is named {site_in['name']!r}")
     if site is None:
         site = svc.create_site(s, name=site_in["name"], district=site_in.get("district"))
     created: list[str] = []

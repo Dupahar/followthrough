@@ -23,13 +23,16 @@ def main() -> None:
     parser.add_argument("--name", required=True)
     parser.add_argument("--role", required=True, choices=ROLES)
     parser.add_argument("--supervisor-login")
+    parser.add_argument("--create-site", action="store_true", help="create the site if no site has this name")
     args = parser.parse_args()
 
     out = outputs()
     staff = {"login": args.login, "name": args.name, "role": args.role}
     if args.supervisor_login:
         staff["supervisor_login"] = args.supervisor_login
-    result = invoke(out, {"followthrough_internal": "bootstrap", "site": {"name": args.site}, "staff": [staff]})
+    job = {"followthrough_internal": "bootstrap", "site": {"name": args.site}, "staff": [staff]}
+    # Without --create-site a mistyped site name is an error, not a new empty site.
+    result = invoke(out, {**job, "create_site": args.create_site})
     print("staff:", result)
     password = ensure_user(out["UserPoolId"], args.login.strip().lower())
     if password is None:

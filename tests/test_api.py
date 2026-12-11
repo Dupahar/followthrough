@@ -139,7 +139,8 @@ def _upload(client, ids, data: bytes, content_type="image/png"):
     assert study["status"] == "awaiting_image"
     form = client.post(f"/api/studies/{study['id']}/upload", headers=rad, json={"content_type": content_type}).json()
     assert form["url"] == "/api/local-upload" and form["fields"]["key"].startswith("uploads/")
-    r = client.post(form["url"], data=form["fields"], files={"file": ("x.png", data, content_type)})
+    # The web app sends the same sign-in with the local upload as with every API call.
+    r = client.post(form["url"], headers=rad, data=form["fields"], files={"file": ("x.png", data, content_type)})
     assert r.status_code == 204, r.text
     return client.get(f"/api/studies/{study['id']}", headers=rad).json()
 
@@ -249,3 +250,58 @@ def test_every_response_has_a_request_id_and_one_log_line(client, caplog):
         ("GET", "/api/cases/{case_id}", missing.status_code),
     ]
     assert all(r.duration_ms >= 0 for r in lines)
+
+
+def test_supervisor_cannot_create_more_powerful_staff(client, ids):
+    supervisor, officer = as_staff(ids["supervisor_id"]), as_staff(ids["officer_id"])
+    for role in ("supervisor", "programme_officer"):
+        r = client.post("/api/staff", headers=supervisor, json={"name": "X", "role": role})
+        assert r.status_code == 403, role
+    assert (
+        client.post("/api/staff", headers=supervisor, json={"name": "HW", "role": "health_worker"}).status_code == 201
+    )
+    assert client.post("/api/staff", headers=officer, json={"name": "Sup", "role": "supervisor"}).status_code == 201
+    assert client.post("/api/staff", headers=officer, json={"name": "   ", "role": "doctor"}).status_code == 422
+
+
+def _new_study(client, doctor, ref):
+    person = client.post("/api/persons", headers=doctor, json={"external_ref": ref, "display_name": "P"}).json()
+    return client.post("/api/studies", headers=doctor, json={"person_id": person["id"], "view": "PA"}).json()
+
+
+def test_partner_result_heatmap_must_belong_to_the_study(client, ids):
+    doctor, officer = as_staff(ids["doctor_id"]), as_staff(ids["officer_id"])
+    study = _new_study(client, doctor, "HM-1")
+    body = {"source": XRV_SOURCE, "model_version": "v1", "score": 0.9, "quality_ok": True}
+    url = f"/api/studies/{study['id']}/ai-results"
+    # Another site's image, another study's heatmap, and a malformed key are all refused.
+    for bad in ("uploads/999/1/secret.png", f"heatmaps/{ids['site_id']}/999999/x.png", "https://example.org/x.png"):
+        assert client.post(url, headers=officer, json={**body, "heatmap_uri": bad}).status_code == 422, bad
+    good = f"heatmaps/{ids['site_id']}/{study['id']}/partner.png"
+    case = client.post(url, headers=officer, json={**body, "heatmap_uri": good})
+    assert case.status_code == 201
+    # The case page signs the heatmap link, so it must still open.
+    detail = client.get(f"/api/cases/{case.json()['id']}", headers=doctor)
+    assert detail.status_code == 200 and detail.json()["ai_result"]["heatmap_url"].endswith("partner.png")
+
+
+def test_oversized_and_blank_input_is_refused_not_a_server_error(client, ids):
+    doctor, officer = as_staff(ids["doctor_id"]), as_staff(ids["officer_id"])
+    person = {"external_ref": "LEN-1", "display_name": "P"}
+    assert client.post("/api/persons", headers=doctor, json={**person, "sex": "x" * 21}).status_code == 422
+    assert client.post("/api/persons", headers=doctor, json={**person, "display_name": "   "}).status_code == 422
+    study = _new_study(client, doctor, "LEN-2")
+    long_source = {"source": "s" * 101, "model_version": "v", "score": 0.5, "quality_ok": True}
+    r = client.post(f"/api/studies/{study['id']}/ai-results", headers=officer, json=long_source)
+    assert r.status_code == 422
+
+
+def test_local_upload_needs_sign_in_and_a_real_upload_key(client, ids):
+    doctor = as_staff(ids["doctor_id"])
+    files = {"file": ("x.png", b"data", "image/png")}
+    form = {"key": "uploads/1/1/tok.png", "Content-Type": "image/png"}
+    assert client.post("/api/local-upload", data=form, files=files).status_code == 401
+    bad_key = {**form, "key": "../../etc/passwd"}
+    assert client.post("/api/local-upload", headers=doctor, data=bad_key, files=files).status_code == 422
+    bad_type = {**form, "Content-Type": "text/html"}
+    assert client.post("/api/local-upload", headers=doctor, data=bad_type, files=files).status_code == 422

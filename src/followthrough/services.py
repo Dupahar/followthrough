@@ -123,6 +123,9 @@ def create_staff(
     login: str | None = None,
 ) -> Staff:
     get(s, Site, site_id)
+    name = name.strip()
+    if not name:
+        raise ValidationError("name must not be blank")
     try:
         role = Role(role)
     except ValueError:
@@ -227,6 +230,9 @@ def register_person(
     preferred_language: str = "en",
 ) -> Person:
     get(s, Site, site_id)
+    external_ref, display_name = external_ref.strip(), display_name.strip()
+    if not external_ref or not display_name:
+        raise ValidationError("the person's ID and name must not be blank")
     if age_years is not None and not 0 <= age_years <= 130:
         raise ValidationError("age_years must be between 0 and 130")
     if preferred_language not in LANGUAGES:
@@ -295,6 +301,10 @@ def ingest_ai_result(
     study = get(s, Study, study_id)
     if s.scalars(select(AIResult).where(AIResult.study_id == study_id)).first() is not None:
         raise Conflict(f"study {study_id} already has an AI result")
+    if heatmap_uri is not None and not heatmap_uri.startswith(f"heatmaps/{study.site_id}/{study.id}/"):
+        # A key outside this study's folder could point at another site's image,
+        # and a malformed one would break the case page when its link is signed.
+        raise ValidationError("heatmap_uri must be a heatmap stored for this study")
     version = current_threshold(s, study.site_id, source)
     if version is None:
         raise ValidationError(
@@ -713,6 +723,8 @@ def queue_message(
     now = now or utcnow()
     case = get(s, Case, case_id)
     _staff_at_site(s, actor_id, case.site_id)
+    if CaseState(case.state) not in OPEN_STATES:
+        raise InvalidTransition("cannot message about a finished case")
     person = case.person
     if not person.consent_contact:
         raise PermissionDenied("the person has not consented to be contacted")
