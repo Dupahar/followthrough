@@ -29,6 +29,7 @@ _reader = Reader(
 _storage = S3Storage(os.environ["FOLLOWTHROUGH_BUCKET"], REGION)
 _lambda = boto3.client("lambda", region_name=REGION)
 _API_FUNCTION = os.environ["FOLLOWTHROUGH_API_FUNCTION"]
+_NOTIFIER_FUNCTION = os.environ.get("FOLLOWTHROUGH_NOTIFIER_FUNCTION")
 
 
 def _send(payload: dict[str, Any]) -> dict[str, Any]:
@@ -56,4 +57,15 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
             log.exception("reader failed for %s", key)
             payload = {"followthrough_internal": "study_failed", "image_key": key, "error": f"Reader failed: {exc}"}
         results.append(_send(payload))
+    _nudge_notifier()
     return {"results": results}
+
+
+def _nudge_notifier() -> None:
+    """Tell the ticket sync there is news, without waiting for it or depending on it."""
+    if not _NOTIFIER_FUNCTION:
+        return
+    try:
+        _lambda.invoke(FunctionName=_NOTIFIER_FUNCTION, InvocationType="Event", Payload=b"{}")
+    except Exception:  # a ticketing problem must never fail an X-ray read
+        log.exception("could not start the ticket sync")

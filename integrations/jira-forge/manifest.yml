@@ -1,0 +1,89 @@
+# Followthrough for Jira Service Management.
+# `forge register` replaces the app id below with your own.
+app:
+  id: ari:cloud:ecosystem::app/REPLACE-WITH-FORGE-REGISTER
+  runtime:
+    name: nodejs22.x
+
+modules:
+  # Followthrough's notifier posts case changes here (shared-secret protected).
+  webtrigger:
+    - key: followthrough-sync
+      function: sync
+      urlFormat: v2
+      response:
+        type: dynamic
+
+  rovo:agent:
+    - key: followthrough-case-desk
+      name: Followthrough case desk
+      description: Summarises screening follow-up cases that are past their deadline or need attention.
+      prompt: |
+        You help a TB programme officer keep people from being lost between an
+        AI flag on a chest X-ray and the start of treatment. Each Jira request
+        labelled "followthrough" is one person's follow-up case. The request
+        holds no personal details: only the case number, the clinic, the step
+        the case is waiting at, who owns that step, and the deadline.
+
+        When asked about overdue or at-risk cases, call the
+        list-overdue-cases action and summarise: how many are overdue, grouped
+        by step and by clinic, the longest overdue first, and which were
+        escalated or marked lost. Suggest one concrete next action per group
+        (for example "ask the health worker at Clinic A to collect the three
+        outstanding samples"). When asked about one case, call
+        get-case-status.
+
+        Rules: never guess patient details, diagnoses or results, and never
+        name a disease in a summary someone else might read; say "follow-up
+        case". If an action returns nothing, say so plainly. Keep answers
+        short, with the numbers first.
+      conversationStarters:
+        - Which follow-up cases are overdue?
+        - Summarise lost and escalated cases by clinic
+        - What is the status of case 23?
+      actions:
+        - list-overdue-cases
+        - get-case-status
+
+  action:
+    - key: list-overdue-cases
+      name: List overdue follow-up cases
+      function: overdue
+      actionVerb: GET
+      description: >
+        Lists open Followthrough follow-up cases that are past their deadline,
+        escalated or marked lost, with the step each is waiting at.
+      inputs:
+        clinic:
+          title: Clinic
+          type: string
+          required: false
+          description: Only cases from this clinic (optional; leave empty for all clinics).
+    - key: get-case-status
+      name: Get a follow-up case
+      function: caseStatus
+      actionVerb: GET
+      description: Looks up one Followthrough follow-up case by its case number.
+      inputs:
+        caseNumber:
+          title: Case number
+          type: integer
+          required: true
+          description: The Followthrough case number, for example 23.
+
+  function:
+    - key: sync
+      handler: index.sync
+      timeoutSeconds: 55
+    - key: overdue
+      handler: index.overdue
+    - key: caseStatus
+      handler: index.caseStatus
+
+permissions:
+  scopes:
+    - read:servicedesk-request
+    - write:servicedesk-request
+    - read:jira-work
+    - write:jira-work
+    - storage:app

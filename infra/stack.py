@@ -30,6 +30,7 @@ from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_ec2 as ec2
 from aws_cdk import aws_events as events
 from aws_cdk import aws_events_targets as targets
+from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_lambda_destinations as destinations
 from aws_cdk import aws_logs as logs
@@ -367,6 +368,51 @@ class FollowthroughStack(Stack):
             memory_limit=256,
         )
 
+        # ---------------- ticket sync (optional) ----------------
+        # Sends case changes (no personal data) to an outside ticketing system,
+        # for example the Jira Service Management app in integrations/jira-forge.
+        # It sits outside the VPC because the API function has no internet
+        # access, and does nothing until its two Parameter Store settings exist.
+        notify_params = "/followthrough/jira"
+        notifier_fn = lambda_.Function(
+            self,
+            "NotifierFunction",
+            runtime=lambda_.Runtime.PYTHON_3_13,
+            architecture=lambda_.Architecture.ARM_64,
+            handler="followthrough.aws.notifier_handler.handler",
+            code=lambda_.Code.from_asset(str(build_dir / "api")),
+            memory_size=256,
+            timeout=Duration.seconds(120),
+            # One sync at a time, so two runs never create the same ticket twice.
+            reserved_concurrent_executions=1,
+            retry_attempts=1,
+            environment={
+                "FOLLOWTHROUGH_API_FUNCTION": api_fn.function_name,
+                "FOLLOWTHROUGH_SITE_URL": site_url,
+                "FOLLOWTHROUGH_NOTIFY_PARAMS": notify_params,
+            },
+            log_group=logs.LogGroup(
+                self, "NotifierLogs", retention=logs.RetentionDays.ONE_MONTH, removal_policy=RemovalPolicy.DESTROY
+            ),
+            **observability,
+        )
+        api_fn.grant_invoke(notifier_fn)
+        notifier_fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ssm:GetParameters"],
+                resources=[f"arn:aws:ssm:{self.region}:{self.account}:parameter{notify_params}/*"],
+            )
+        )
+        notifier_fn.grant_invoke(reader_fn)
+        reader_fn.add_environment("FOLLOWTHROUGH_NOTIFIER_FUNCTION", notifier_fn.function_name)
+        # Also after each deadline check (offset by a few minutes), when the database is awake anyway.
+        events.Rule(
+            self,
+            "NotifySchedule",
+            schedule=events.Schedule.rate(Duration.hours(3)),
+            targets=[targets.LambdaFunction(notifier_fn)],
+        )
+
         # ---------------- alarms and dashboard ----------------
         alarm_topic = sns.Topic(self, "Alarms", display_name="Followthrough alarms", enforce_ssl=True)
         if alarm_email:
@@ -452,3 +498,4 @@ class FollowthroughStack(Stack):
         CfnOutput(self, "FailedReadsQueueUrl", value=failed_reads.queue_url)
         CfnOutput(self, "AlarmTopicArn", value=alarm_topic.topic_arn)
         CfnOutput(self, "DashboardName", value=dashboard.dashboard_name)
+        CfnOutput(self, "NotifierFunctionName", value=notifier_fn.function_name)

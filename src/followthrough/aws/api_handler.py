@@ -66,6 +66,9 @@ def _run_job(s: Session, job: str, event: dict[str, Any]) -> dict[str, Any]:
         )
         return {"case_id": case.id if case else None}
 
+    if job == "case_feed":
+        return svc.case_feed(s, after_event_id=int(event.get("after_event_id", 0)), limit=int(event.get("limit", 200)))
+
     if job == "study_failed":
         _, study_id, _ = parse_upload_key(event["image_key"])
         study = svc.get(s, Study, study_id)

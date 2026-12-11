@@ -104,3 +104,33 @@ def test_adding_staff_does_not_create_a_site_from_a_typo(session):
     else:
         raise AssertionError("expected NotFound")
     assert svc.staff_by_login(session, "new1") is None
+
+
+def test_case_feed_has_no_personal_data_and_resumes_from_a_cursor(session):
+    study = _study(session)
+    _run_job(session, "ai_result", {"study_id": study.id, "image_key": study.image_uri, "summary": SUMMARY})
+    feed = _run_job(session, "case_feed", {"after_event_id": 0})
+    (case,) = feed["cases"]
+    assert (
+        case["state"] == "flagged" and case["owner_role"] == "doctor" and case["open"] and case["site"] == "Pilot Site"
+    )
+    assert case["due_at"].endswith("Z") and feed["cursor"] > 0 and not feed["more"]
+    # Nothing that identifies the person, and nothing about the result.
+    assert set(case) == {
+        "case_id",
+        "site_id",
+        "site",
+        "state",
+        "outcome",
+        "owner_role",
+        "due_at",
+        "escalation_level",
+        "lost_from",
+        "open",
+    }
+    # Nothing new since the cursor: an empty batch that keeps the cursor.
+    assert _run_job(session, "case_feed", {"after_event_id": feed["cursor"]}) == {
+        "cases": [],
+        "cursor": feed["cursor"],
+        "more": False,
+    }

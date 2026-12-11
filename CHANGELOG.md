@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Jira Service Management integration (`integrations/jira-forge`, a Forge
+  app): every follow-up case becomes one request with its step, owner and
+  due date, updated as the case moves and resolved when it closes, plus a
+  Rovo agent that summarises overdue, escalated and lost cases. Requests
+  hold no personal data and never name the disease.
+- A notifier function outside the VPC sends case changes (no personal data)
+  after each X-ray read and every three hours. It does nothing until
+  connected with `tools/jira_sync.py`.
 - `training/`: everything to fine-tune a TB reader when partner data arrives.
   A data request sheet for hospitals, a manifest format with checks (missing,
   duplicate and unreadable films, single-class sites, weak labels),

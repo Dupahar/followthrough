@@ -706,6 +706,46 @@ def funnel(s: Session, *, site_id: int, now: datetime | None = None) -> dict[str
     }
 
 
+def case_feed(s: Session, *, after_event_id: int = 0, limit: int = 200) -> dict[str, Any]:
+    """Cases that changed since ``after_event_id``, for an outside ticketing system.
+
+    Deliberately carries no personal data: no name, ID, age, phone, score or
+    result. A ticket only needs to know that a case exists, which step it is
+    at, who owns it and when it is due. ``cursor`` is the event to resume from.
+    """
+    limit = max(1, min(limit, 500))
+    events = s.execute(
+        select(Event.id, Event.case_id)
+        .where(Event.id > after_event_id, Event.case_id.is_not(None))
+        .order_by(Event.id)
+        .limit(limit)
+    ).all()
+    if not events:
+        return {"cases": [], "cursor": after_event_id, "more": False}
+    case_ids = sorted({case_id for _, case_id in events if case_id is not None})
+    cases = s.scalars(select(Case).where(Case.id.in_(case_ids)).order_by(Case.id)).all()
+    sites = {site.id: site.name for site in s.scalars(select(Site)).all()}
+    return {
+        "cases": [
+            {
+                "case_id": c.id,
+                "site_id": c.site_id,
+                "site": sites.get(c.site_id, ""),
+                "state": c.state,
+                "outcome": c.outcome,
+                "owner_role": c.owner_role,
+                "due_at": c.due_at.isoformat() + "Z" if c.due_at else None,
+                "escalation_level": c.escalation_level,
+                "lost_from": c.lost_from,
+                "open": CaseState(c.state) in OPEN_STATES,
+            }
+            for c in cases
+        ],
+        "cursor": events[-1][0],
+        "more": len(events) == limit,
+    }
+
+
 # --- patient messages -------------------------------------------------------
 
 
