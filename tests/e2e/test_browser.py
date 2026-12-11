@@ -114,7 +114,7 @@ def test_doctor_reviews_a_flagged_case(page: Page, server: Server, errors: list[
     page.get_by_role("button", name="Disagree: close case").click()
     expect(page.locator("#toast")).to_contain_text("Read recorded")
     page.goto(server.url + "/" + case_link)
-    expect(page.locator("h2").first).to_contain_text("closed")
+    expect(page.locator(".case-title")).to_contain_text("closed", ignore_case=True)
     assert errors == []
 
 

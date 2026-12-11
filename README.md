@@ -73,7 +73,11 @@ their case is closed for a recorded reason.
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/doctor-read.png" alt="Doctor's read with the X-ray, AI score and heatmap"><br><sub><b>Doctor:</b> the AI result stays hidden until opened; agreeing refers the person, disagreeing needs a reason.</sub></td>
-    <td width="50%"><img src="docs/images/health-worker-case.png" alt="Health worker's case page with next steps, stigma-safe message templates and history"><br><sub><b>Health worker:</b> one tap records the next step; messages never name the disease; every change is in the history.</sub></td>
+    <td width="50%"><img src="docs/images/health-worker-case.png" alt="Health worker's case page with a progress tracker, next steps, stigma-safe message templates and history"><br><sub><b>Health worker:</b> a tracker shows how far the person has got; one tap records the next step; messages never name the disease.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/phone-tasks.png" alt="The health worker's task list on a phone, as stacked cards with deadlines" width="260"></td>
+    <td width="50%"><b>Built for phones.</b><br><sub>Health workers in the field use phones, so every page works at phone width: lists become cards, deadlines show "Due in 24 h" or "Overdue by 2 d", and buttons are large enough to tap. The app is keyboard- and screen-reader-friendly, with no build step and no third-party scripts.</sub></td>
   </tr>
 </table>
 
@@ -184,7 +188,8 @@ docs/                architecture, workflow, reader, API, deployment, runbook, t
 - [x] **Doctor's read**, with the AI result hidden until opened and a reason required to disagree
 - [x] **Case workflow:** an owner and deadline at every step, escalation to a supervisor and then the programme officer, reopening lost cases
 - [x] **Stigma-safe message templates** in English and Hindi (queued, not yet sent)
-- [x] **Audit trail and follow-through dashboard**
+- [x] **Audit trail and follow-through dashboard** with headline numbers and a funnel from flag to treatment
+- [x] **Phone-friendly web app:** case progress tracker, deadline countdowns, keyboard and screen-reader support
 - [x] **Production basics:** Cognito sign-in with optional TOTP MFA, alarms, dashboard, tracing, dead-letter queue, backups, schema migrations
 - [x] **CI/CD:** lint, strict types, 85%+ coverage, tests on SQLite and PostgreSQL 16, browser tests, CodeQL and pip-audit; automatic deploys from `main`
 

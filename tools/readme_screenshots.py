@@ -61,9 +61,12 @@ def start_server(tmp: Path) -> tuple[str, dict[str, int], uvicorn.Server]:
     return f"http://127.0.0.1:{port}", ids, server
 
 
-def sign_in(browser: Browser, url: str, ids: dict[str, int], key: str) -> Page:
+def sign_in(browser: Browser, url: str, ids: dict[str, int], key: str, *, phone: bool = False) -> Page:
     """A fresh browser session signed in as one demo staff member."""
-    page = browser.new_page(viewport={"width": 1280, "height": 800}, device_scale_factor=1.5)
+    if phone:
+        page = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2)
+    else:
+        page = browser.new_page(viewport={"width": 1280, "height": 800}, device_scale_factor=1.5)
     page.goto(url + "/")
     page.locator(f'button[data-id="{ids[f"{key}_id"]}"]').click()
     expect(page.locator("#who")).to_contain_text("demo", ignore_case=True)
@@ -111,6 +114,10 @@ def main() -> None:
                 expect(page.locator("[data-act]").first).to_be_visible()
                 shot(page, "health-worker-case", full_page=True)
 
+                page = sign_in(browser, url, ids, "worker", phone=True)
+                expect(page.locator("table a[href^='#/case/']").first).to_be_visible()
+                shot(page, "phone-tasks")
+
                 page = sign_in(browser, url, ids, "officer")
                 page.goto(url + "/#/dashboard")
                 page.wait_for_load_state("networkidle")
@@ -122,7 +129,7 @@ def main() -> None:
                 page.get_by_role("button", name="Load synthetic example").click()
                 page.get_by_role("button", name="Analyse").click()
                 page.wait_for_load_state("networkidle")
-                page.get_by_role("heading", name="Calibrate a threshold").scroll_into_view_if_needed()
+                page.locator("#calOut h3").evaluate('h => h.scrollIntoView({block: "start"})')
                 shot(page, "calibration")
                 browser.close()
         finally:
